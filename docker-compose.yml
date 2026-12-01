@@ -1,0 +1,31 @@
+services:
+  web:
+    build:
+      context: .
+      target: production
+      args:
+        SITE_PREFIX: ${SITE_PREFIX:-}
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      target: development
+    environment:
+      SITE_PREFIX: ${SITE_PREFIX:-}
+      API_UPSTREAM: ${API_UPSTREAM:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${DEV_PORT:-4321}:4321"
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./astro.config.mjs:/app/astro.config.mjs:ro

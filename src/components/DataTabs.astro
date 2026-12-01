@@ -1,0 +1,9 @@
+---
+const { current } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<nav class="view-tabs" aria-label="Tampilan data gempa">
+  <a data-data-view="data/" href={base + "data/"} data-portal aria-current={current === "data" ? "page" : undefined}>Katalog historis</a>
+  <a data-data-view="grafik/" href={base + "grafik/"} data-portal aria-current={current === "charts" ? "page" : undefined}>Grafik dan tren</a>
+  <a data-data-view="indikasi/" href={base + "indikasi/"} data-portal aria-current={current === "early" ? "page" : undefined}>Indikasi awal</a>
+</nav>

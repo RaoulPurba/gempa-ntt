@@ -1,0 +1,10 @@
+---
+import Icon from "./Icon.astro";
+const { section, title, description, icon = "pulse" } = Astro.props;
+---
+<header class="page-heading">
+  <div class="eyebrow"><Icon name={icon} size={17} /> {section}</div>
+  <h1>{title}</h1>
+  {description && <p>{description}</p>}
+  <slot />
+</header>

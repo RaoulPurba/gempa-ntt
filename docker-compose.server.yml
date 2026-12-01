@@ -1,0 +1,87 @@
+# Deploy server lengkap: pipeline Delta Lake + API FastAPI + portal Gempa NTT.
+#
+# Struktur folder di server (dua repo berdampingan):
+#   <folder>/Gempa-NTT              <- file ini
+#   <folder>/PABD-databrick-kel2    <- pipeline Medallion + serving FastAPI (/api/v1)
+#
+# Bangun tabel Delta (sekali, lalu setiap ingin memperbarui data):
+#   docker compose -f docker-compose.server.yml --profile pipeline run --rm pipeline
+# Jalankan API dan website:
+#   docker compose -f docker-compose.server.yml up -d --build
+#
+# Lihat bagian "Deploy di server" pada README.md untuk langkah lengkap.
+name: gempa-ntt-server
+
+services:
+  # Spark + Delta Lake. Hanya dijalankan saat membangun ulang tabel, lalu container berhenti.
+  pipeline:
+    image: deltaio/delta-docker:4.4.0
+    profiles: ["pipeline"]
+    user: root
+    working_dir: /workspace
+    entrypoint: ["/bin/bash", "-lc"]
+    command:
+      - |
+        set -e
+        if [ "$${REFRESH_DATA}" = "1" ] || [ ! -f data/usgs_indonesia.csv ]; then
+          echo "=== Mengunduh data BMKG/USGS dan membuat data sintetis ==="
+          /usr/bin/python3.10 scripts/siapkan_data.py || echo "Sebagian unduhan gagal; pipeline memakai data yang tersedia."
+        fi
+        echo "=== Pipeline Bronze -> Silver -> Gold ==="
+        /usr/bin/python3.10 lokal/pipeline_medallion.py --lapisan semua
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYSPARK_PYTHON: /usr/bin/python3.10
+      PYSPARK_DRIVER_PYTHON: /usr/bin/python3.10
+      REFRESH_DATA: ${REFRESH_DATA:-0}
+    volumes:
+      - ${PABD_DIR:-../PABD-databrick-kel2}:/workspace
+      # Maven Central dulu, mirror Aliyun sebagai cadangan (menimpa versi lama di repo PABD).
+      - ./deploy/ivysettings.xml:/workspace/lokal/ivysettings.xml:ro
+      - delta_data:/delta
+      # Cache library Delta agar unduhan Maven hanya terjadi sekali.
+      - ivy_cache:/tmp/ivy
+    mem_limit: 4g
+    shm_size: 1g
+
+  # FastAPI serving dari repo PABD. Hanya bisa diakses di jaringan internal Docker.
+  api:
+    build:
+      context: ${PABD_DIR:-../PABD-databrick-kel2}/serving
+    environment:
+      ROOT_PATH: ""
+      DELTA_ROOT: /delta
+      BUKTI_DIR: /app/bukti
+      DATA_DIR: /app/data
+      LOG_DB_PATH: /app/logs/monitoring.db
+      CACHE_TTL_SECONDS: "15"
+    volumes:
+      - delta_data:/delta:ro
+      - ${PABD_DIR:-../PABD-databrick-kel2}/bukti:/app/bukti:ro
+      - ${PABD_DIR:-../PABD-databrick-kel2}/data:/app/data:ro
+      - api_logs:/app/logs
+    expose:
+      - "8000"
+    mem_limit: 768m
+    restart: unless-stopped
+
+  # Portal Gempa NTT (build statis Astro + Nginx). Meneruskan /api/v1 ke service api.
+  web:
+    build:
+      context: .
+      target: production
+      args:
+        SITE_PREFIX: ${SITE_PREFIX:-}
+    environment:
+      API_UPSTREAM: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  delta_data:
+  ivy_cache:
+  api_logs:

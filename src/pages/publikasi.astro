@@ -1,0 +1,25 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import PageTitle from "../components/PageTitle.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const sources = [
+  { title: "Panduan kesiapsiagaan gempa dan tsunami", publisher: "BMKG · Panduan", summary: "Panduan kesiapsiagaan bagi masyarakat dan pengenalan sistem peringatan dini.", href: "https://gaia.bmkg.go.id/edukasi-mkg/panduan-kesiapsiagaan-gempabumi-tsunami-dan-sistem-peringatan-dini-bmkg" },
+  { title: "Informasi gempa dan tsunami", publisher: "BMKG · Informasi resmi", summary: "Pantau pembaruan kejadian gempa dan informasi tsunami melalui InaTEWS.", href: "https://inatews.bmkg.go.id/" },
+  { title: "Materi edukasi gempa bumi", publisher: "BMKG · Publikasi", summary: "Kumpulan buku, poster, dan materi kesiapsiagaan gempa bumi serta tsunami.", href: "https://www.bmkg.go.id/gempabumi/mitigasi/edukasi-gempabumi-tsunami" },
+  { title: "Informasi kebencanaan NTT", publisher: "BPBD NTT · Pembaruan", summary: "Publikasi, aktivitas, dan pembaruan penanganan bencana di Provinsi NTT.", href: "https://bpbd.nttprov.go.id/" },
+];
+---
+<Base page="publications" title="Publikasi">
+  <PageTitle section="Pusat Informasi" title="Publikasi dan pembaruan" description="Baca materi kesiapsiagaan dan ikuti pembaruan melalui tautan ke sumber resmi." icon="book" />
+  <div class="two-col">
+    {sources.map(({ title, publisher, summary, href }) => (
+      <article class="glass content-card">
+        <div class="eyebrow"><Icon name="book" size={15} /> {publisher}</div>
+        <h2>{title}</h2><p>{summary}</p>
+        <a class="inline-link" href={href} aria-label={`Buka sumber: ${title}`}>Buka sumber <Icon name="external" size={15} /></a>
+      </article>
+    ))}
+  </div>
+  <p class="publication-docs"><a class="inline-link" href={base + "dokumentasi/"} data-portal>Dokumentasi data portal <Icon name="arrow" size={15} /></a></p>
+</Base>

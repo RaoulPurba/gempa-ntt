@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+.git
+.agents
+.codex
+.aws
+.env
+.env.*
+test-results
+playwright-report
+Gempa-NTT.zip

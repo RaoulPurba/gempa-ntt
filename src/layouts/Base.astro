@@ -1,0 +1,137 @@
+---
+import Icon from "../components/Icon.astro";
+import "../styles/global.css";
+
+const { title, description = "Pantau aktivitas gempa bumi di Nusa Tenggara Timur dan Indonesia. Jelajahi peta titik gempa, katalog, grafik, dan rekap wilayah.", page = "" } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const items = [
+  ["", "Beranda", "home"],
+  ["peta/", "Peta", "map"],
+  ["data/", "Data Gempa", "data"],
+  ["wilayah/", "Wilayah", "impact"],
+  ["publikasi/", "Publikasi", "publications"],
+  ["pelaporan/", "Pelaporan", "reporting"],
+];
+---
+<!doctype html>
+<html lang="id" data-base={base} data-theme="dark" data-theme-key="gempa-ntt-theme">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href={base + "favicon.png"} />
+    <meta name="theme-color" content="#080f19" />
+    <meta name="description" content={description} />
+    <title>{title ? `${title} · Gempa NTT` : "Gempa NTT · Portal Pemantauan Gempa Bumi"}</title>
+    <script is:inline>
+      const portalRoot = document.documentElement;
+      if (new URLSearchParams(location.search).get("mode") === "demo") portalRoot.dataset.mode = "demo";
+      try {
+        if (localStorage.getItem(portalRoot.dataset.themeKey) === "light") {
+          portalRoot.dataset.theme = "light";
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Langsung ke konten</a>
+    <header class="site-header">
+      <div class="site-nav contain">
+        <a href={base} class="brand" data-portal aria-label="Gempa NTT, beranda">
+          <img class="brand-logo" src={base + "logo-mark.png"} alt="" width="48" height="48" />
+          <span class="brand-text"><strong>Gempa<span>NTT</span></strong><small>PANTAU SEISMIK</small></span>
+        </a>
+        <button class="nav-toggle icon-button" type="button" aria-label="Menu navigasi" aria-expanded="false" aria-controls="site-navigation"><Icon name="menu" /></button>
+        <nav id="site-navigation" aria-label="Navigasi utama">
+          {items.map(([path, label, key]) => <a href={base + path} data-portal aria-current={page === key ? "page" : undefined}>{label}</a>)}
+        </nav>
+        <div class="nav-actions">
+          <a class="demo-toggle button button-muted" data-demo-enter href={base + "?mode=demo"} aria-label="Mode demo" title="Mode demo">
+            <Icon name="flask" size={16} />
+            <span class="demo-label-full">Mode demo</span><span class="demo-label-compact">Demo</span>
+          </a>
+          <button class="theme-toggle icon-button" data-theme-toggle type="button" aria-label="Tema terang" aria-pressed="false" hidden>
+            <Icon name="sun" size={19} class="theme-sun" />
+            <Icon name="moon" size={19} class="theme-moon" />
+          </button>
+        </div>
+      </div>
+    </header>
+    <aside class="demo-banner" aria-label="Mode simulasi">
+      <div class="contain"><span><Icon name="flask" size={17} /> <strong>Simulasi</strong> <span class="demo-explain">· Anda sedang melihat skenario uji Gempa NTT.</span></span><a href={base} data-demo-exit>Kembali ke data publik <Icon name="arrow" size={15} /></a></div>
+    </aside>
+    <main id="main" class="contain" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="contain footer-grid">
+        <div><a href={base} class="brand" data-portal><img class="brand-logo" src={base + "logo-mark.png"} alt="" width="44" height="44" /><span class="brand-text"><strong>Gempa<span>NTT</span></strong><small>PANTAU SEISMIK</small></span></a><p>Portal informasi gempa bumi Nusa Tenggara Timur.</p></div>
+        <div><strong>Portal</strong><a href={base + "indikasi/"} data-portal>Indikasi awal</a><a href={base + "dokumentasi/"} data-portal>Dokumentasi data</a></div>
+        <div><strong>Kanal resmi</strong><a href="https://inatews.bmkg.go.id/">Informasi BMKG <Icon name="external" size={13} /></a><a href="https://bpbd.nttprov.go.id/">BPBD Provinsi NTT <Icon name="external" size={13} /></a></div>
+      </div>
+    </footer>
+    <script>
+      import { isDemo } from "../lib/gempa.js";
+      const demo = isDemo();
+      const toggle = document.querySelector(".nav-toggle");
+      const nav = document.querySelector("#site-navigation");
+      const root = document.documentElement;
+      const themeToggle = document.querySelector("[data-theme-toggle]");
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      const themeKey = root.dataset.themeKey;
+
+      function applyTheme(theme) {
+        const light = theme === "light";
+        root.dataset.theme = light ? "light" : "dark";
+        themeToggle.setAttribute("aria-pressed", String(light));
+        themeToggle.title = light ? "Aktifkan tema gelap" : "Aktifkan tema terang";
+        themeColor.content = getComputedStyle(root).getPropertyValue("--bg").trim();
+        dispatchEvent(new Event("gempa:themechange"));
+      }
+
+      applyTheme(root.dataset.theme);
+      themeToggle.hidden = false;
+      themeToggle.addEventListener("click", () => {
+        const theme = root.dataset.theme === "light" ? "dark" : "light";
+        applyTheme(theme);
+        try { localStorage.setItem(themeKey, theme); } catch {}
+      });
+      addEventListener("storage", (event) => {
+        if (event.key === themeKey || event.key === null) applyTheme(event.newValue);
+      });
+
+      root.classList.add("has-js");
+      toggle.addEventListener("click", () => {
+        toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+      });
+      nav.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+          toggle.setAttribute("aria-expanded", "false");
+          toggle.focus();
+        }
+      });
+      if (demo) {
+        for (const anchor of document.querySelectorAll("a[data-portal]")) {
+          const url = new URL(anchor.href);
+          url.searchParams.set("mode", "demo");
+          anchor.href = url.href;
+        }
+      }
+      for (const anchor of document.querySelectorAll("[data-demo-enter], [data-demo-exit]")) {
+        const href = () => {
+          const url = new URL(location.href);
+          for (const key of ["mode", "id", "page", "from", "to", "regionId"]) url.searchParams.delete(key);
+          if (anchor.hasAttribute("data-demo-enter")) url.searchParams.set("mode", "demo");
+          url.hash = "";
+          anchor.href = url.href;
+        };
+        const target = () => {
+          if (location.pathname.endsWith("/kejadian/")) anchor.href = new URL(
+            document.documentElement.dataset.base + "data/" + (demo ? "" : "?mode=demo"), location.origin,
+          ).href;
+          else href();
+        };
+        target();
+        anchor.addEventListener("focus", target);
+        anchor.addEventListener("pointerenter", target);
+      }
+    </script>
+  </body>
+</html>

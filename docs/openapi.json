@@ -1,0 +1,2849 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Gempa NTT Public Data API",
+    "version": "1.0.0",
+    "description": "Kontrak frontend untuk data publik baca-saja. Katalog utama dan rekap Gold memakai meta.dataset=verified. Seluruh contoh dokumen merupakan simulasi. Respons sukses dengan hasil kosong dibedakan dari data parsial dan HTTP 503. Waktu kejadian dan waktu pembaruan selalu RFC 3339 dalam UTC dengan akhiran Z. Kedalaman tanpa data memakai null. ID kejadian stabil lintas endpoint. Prefix bmkg-feed- dicadangkan untuk feed cadangan frontend."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/overview": {
+      "get": {
+        "operationId": "getOverview",
+        "summary": "Ringkasan kejadian",
+        "description": "Metrik meliputi seluruh hasil filter. recent diurutkan terbaru dahulu, maksimum 10.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "NTT memakai kalender WITA (UTC+08:00). Indonesia memakai WIB (UTC+07:00).",
+            "required": false,
+            "schema": {
+              "default": "ntt",
+              "type": "string",
+              "enum": [
+                "ntt",
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tanggal awal inklusif menurut cakupan. Default 29 hari sebelum tanggal akhir.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tanggal akhir inklusif menurut cakupan. Default hari ini.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "minMagnitude",
+            "in": "query",
+            "description": "Batas bawah magnitudo inklusif.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Sumber kejadian.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BMKG",
+                "USGS"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari potongan nama wilayah tanpa membedakan kapital.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respons sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                },
+                "examples": {
+                  "simulasi": {
+                    "summary": "Data sintetis untuk contoh kontrak",
+                    "value": {
+                      "meta": {
+                        "dataset": "simulation",
+                        "coverage": "historical",
+                        "sourceLabel": "Skenario demo Gempa NTT",
+                        "updatedAt": "2026-03-27T06:00:00.000Z",
+                        "partial": false,
+                        "period": {
+                          "from": "2026-02-26",
+                          "to": "2026-03-27"
+                        }
+                      },
+                      "summary": {
+                        "eventCount": 48,
+                        "maxMagnitude": 6.2,
+                        "averageDepthKm": 80.41666666666667
+                      },
+                      "recent": [
+                        {
+                          "id": "demo-001",
+                          "occurredAt": "2026-03-27T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.26,
+                          "longitude": 123.01,
+                          "magnitude": 5.3,
+                          "depthKm": 29,
+                          "source": "BMKG",
+                          "bulletin": {
+                            "statement": "Contoh keterangan sumber untuk menguji tampilan portal."
+                          }
+                        },
+                        {
+                          "id": "demo-002",
+                          "occurredAt": "2026-03-27T03:18:00.000Z",
+                          "region": "Selatan Kota Kupang",
+                          "inNtt": true,
+                          "latitude": -10.33,
+                          "longitude": 123.71,
+                          "magnitude": 4.1,
+                          "depthKm": 26,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-003",
+                          "occurredAt": "2026-03-27T01:07:00.000Z",
+                          "region": "Barat daya Waingapu, Sumba Timur",
+                          "inNtt": true,
+                          "latitude": -9.93,
+                          "longitude": 119.91,
+                          "magnitude": 5.8,
+                          "depthKm": 45,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-004",
+                          "occurredAt": "2026-03-26T05:42:00.000Z",
+                          "region": "Utara Labuan Bajo, Manggarai Barat",
+                          "inNtt": true,
+                          "latitude": -8.27,
+                          "longitude": 119.92,
+                          "magnitude": 3.4,
+                          "depthKm": 64,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-005",
+                          "occurredAt": "2026-03-26T03:18:00.000Z",
+                          "region": "Laut Sawu, Nusa Tenggara Timur",
+                          "inNtt": true,
+                          "latitude": -9.54,
+                          "longitude": 122.37,
+                          "magnitude": 5.1,
+                          "depthKm": 83,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-006",
+                          "occurredAt": "2026-03-26T01:07:00.000Z",
+                          "region": "Tenggara Ende, Pulau Flores",
+                          "inNtt": true,
+                          "latitude": -9.26,
+                          "longitude": 121.94,
+                          "magnitude": 2.7,
+                          "depthKm": 102,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-007",
+                          "occurredAt": "2026-03-25T05:42:00.000Z",
+                          "region": "Perairan Alor, Nusa Tenggara Timur",
+                          "inNtt": true,
+                          "latitude": -8.41,
+                          "longitude": 124.98,
+                          "magnitude": 4.4,
+                          "depthKm": 121,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-008",
+                          "occurredAt": "2026-03-25T03:18:00.000Z",
+                          "region": "Timur Maumere, Kabupaten Sikka",
+                          "inNtt": true,
+                          "latitude": -8.47,
+                          "longitude": 122.48,
+                          "magnitude": 6.1,
+                          "depthKm": 140,
+                          "source": "USGS"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/earthquakes": {
+      "get": {
+        "operationId": "listEarthquakes",
+        "summary": "Katalog historis",
+        "description": "Urutkan occurredAt menurun dan id menaik sebagai penentu jika tanggal sama. total adalah hitungan tanpa paginasi. Halaman di luar hasil mengembalikan items kosong dan nomor halaman yang diminta.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "NTT memakai kalender WITA (UTC+08:00). Indonesia memakai WIB (UTC+07:00).",
+            "required": false,
+            "schema": {
+              "default": "ntt",
+              "type": "string",
+              "enum": [
+                "ntt",
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tanggal awal inklusif menurut cakupan. Default 29 hari sebelum tanggal akhir.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tanggal akhir inklusif menurut cakupan. Default hari ini.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "minMagnitude",
+            "in": "query",
+            "description": "Batas bawah magnitudo inklusif.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Sumber kejadian.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BMKG",
+                "USGS"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari potongan nama wilayah tanpa membedakan kapital.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Jumlah rekaman dalam halaman.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respons sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarthquakePage"
+                },
+                "examples": {
+                  "simulasi": {
+                    "summary": "Data sintetis untuk contoh kontrak",
+                    "value": {
+                      "meta": {
+                        "dataset": "simulation",
+                        "coverage": "historical",
+                        "sourceLabel": "Skenario demo Gempa NTT",
+                        "updatedAt": "2026-03-27T06:00:00.000Z",
+                        "partial": false,
+                        "period": {
+                          "from": "2026-02-26",
+                          "to": "2026-03-27"
+                        }
+                      },
+                      "items": [
+                        {
+                          "id": "demo-001",
+                          "occurredAt": "2026-03-27T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.26,
+                          "longitude": 123.01,
+                          "magnitude": 5.3,
+                          "depthKm": 29,
+                          "source": "BMKG",
+                          "bulletin": {
+                            "statement": "Contoh keterangan sumber untuk menguji tampilan portal."
+                          }
+                        },
+                        {
+                          "id": "demo-002",
+                          "occurredAt": "2026-03-27T03:18:00.000Z",
+                          "region": "Selatan Kota Kupang",
+                          "inNtt": true,
+                          "latitude": -10.33,
+                          "longitude": 123.71,
+                          "magnitude": 4.1,
+                          "depthKm": 26,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-003",
+                          "occurredAt": "2026-03-27T01:07:00.000Z",
+                          "region": "Barat daya Waingapu, Sumba Timur",
+                          "inNtt": true,
+                          "latitude": -9.93,
+                          "longitude": 119.91,
+                          "magnitude": 5.8,
+                          "depthKm": 45,
+                          "source": "BMKG"
+                        }
+                      ],
+                      "total": 48,
+                      "page": 1,
+                      "pageSize": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/earthquakes/{id}": {
+      "get": {
+        "operationId": "getEarthquake",
+        "summary": "Detail kejadian",
+        "description": "Keterangan resmi BMKG hanya diberikan bila sumber kejadian adalah BMKG dan keterangannya tersedia.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respons sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarthquakeDetail"
+                },
+                "examples": {
+                  "simulasi": {
+                    "summary": "Data sintetis untuk contoh kontrak",
+                    "value": {
+                      "meta": {
+                        "dataset": "simulation",
+                        "coverage": "historical",
+                        "sourceLabel": "Skenario demo Gempa NTT",
+                        "updatedAt": "2026-03-27T06:00:00.000Z",
+                        "partial": false,
+                        "period": {
+                          "from": "2026-02-26",
+                          "to": "2026-03-27"
+                        }
+                      },
+                      "item": {
+                        "id": "demo-001",
+                        "occurredAt": "2026-03-27T05:42:00.000Z",
+                        "region": "Timur laut Larantuka, Flores Timur",
+                        "inNtt": true,
+                        "latitude": -8.26,
+                        "longitude": 123.01,
+                        "magnitude": 5.3,
+                        "depthKm": 29,
+                        "source": "BMKG",
+                        "bulletin": {
+                          "statement": "Contoh keterangan sumber untuk menguji tampilan portal."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kejadian tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/earthquakes/map": {
+      "get": {
+        "operationId": "getEarthquakeMap",
+        "summary": "Episentrum dan kelompok kejadian",
+        "description": "Data dibatasi viewport dan cakupan. Pada zoom di bawah 8, kelompokkan titik yang berdekatan. recent berisi maksimal 50 kejadian terbaru di viewport, termasuk kejadian di dalam kelompok. total meliputi seluruh titik asli di viewport.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "NTT memakai kalender WITA (UTC+08:00). Indonesia memakai WIB (UTC+07:00).",
+            "required": false,
+            "schema": {
+              "default": "ntt",
+              "type": "string",
+              "enum": [
+                "ntt",
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tanggal awal inklusif menurut cakupan. Default 29 hari sebelum tanggal akhir.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tanggal akhir inklusif menurut cakupan. Default hari ini.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "minMagnitude",
+            "in": "query",
+            "description": "Batas bawah magnitudo inklusif.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Sumber kejadian.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BMKG",
+                "USGS"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari potongan nama wilayah tanpa membedakan kapital.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "description": "West,south,east,north dalam WGS84, dipisahkan koma.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "118.9,-11.2,125.3,-8"
+            }
+          },
+          {
+            "name": "zoom",
+            "in": "query",
+            "description": "Tingkat zoom peta.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respons sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapResult"
+                },
+                "examples": {
+                  "simulasi": {
+                    "summary": "Data sintetis untuk contoh kontrak",
+                    "value": {
+                      "meta": {
+                        "dataset": "simulation",
+                        "coverage": "historical",
+                        "sourceLabel": "Skenario demo Gempa NTT",
+                        "updatedAt": "2026-03-27T06:00:00.000Z",
+                        "partial": false,
+                        "period": {
+                          "from": "2026-02-26",
+                          "to": "2026-03-27"
+                        }
+                      },
+                      "points": [
+                        {
+                          "id": "demo-001",
+                          "occurredAt": "2026-03-27T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.26,
+                          "longitude": 123.01,
+                          "magnitude": 5.3,
+                          "depthKm": 29,
+                          "source": "BMKG",
+                          "bulletin": {
+                            "statement": "Contoh keterangan sumber untuk menguji tampilan portal."
+                          }
+                        },
+                        {
+                          "id": "demo-015",
+                          "occurredAt": "2026-03-23T01:07:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.13,
+                          "longitude": 123.02,
+                          "magnitude": 5.7,
+                          "depthKm": 128,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-029",
+                          "occurredAt": "2026-03-18T03:18:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.17,
+                          "longitude": 123.03,
+                          "magnitude": 4.9,
+                          "depthKm": 104,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-043",
+                          "occurredAt": "2026-03-13T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.21,
+                          "longitude": 123.04,
+                          "magnitude": 4.1,
+                          "depthKm": 80,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-057",
+                          "occurredAt": "2026-03-09T01:07:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.25,
+                          "longitude": 123.05,
+                          "magnitude": 3.3,
+                          "depthKm": 56,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-071",
+                          "occurredAt": "2026-03-04T03:18:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.12,
+                          "longitude": 123.06,
+                          "magnitude": 2.5,
+                          "depthKm": 32,
+                          "source": "USGS"
+                        }
+                      ],
+                      "clusters": [],
+                      "recent": [
+                        {
+                          "id": "demo-001",
+                          "occurredAt": "2026-03-27T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.26,
+                          "longitude": 123.01,
+                          "magnitude": 5.3,
+                          "depthKm": 29,
+                          "source": "BMKG",
+                          "bulletin": {
+                            "statement": "Contoh keterangan sumber untuk menguji tampilan portal."
+                          }
+                        },
+                        {
+                          "id": "demo-015",
+                          "occurredAt": "2026-03-23T01:07:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.13,
+                          "longitude": 123.02,
+                          "magnitude": 5.7,
+                          "depthKm": 128,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-029",
+                          "occurredAt": "2026-03-18T03:18:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.17,
+                          "longitude": 123.03,
+                          "magnitude": 4.9,
+                          "depthKm": 104,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-043",
+                          "occurredAt": "2026-03-13T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.21,
+                          "longitude": 123.04,
+                          "magnitude": 4.1,
+                          "depthKm": 80,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-057",
+                          "occurredAt": "2026-03-09T01:07:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.25,
+                          "longitude": 123.05,
+                          "magnitude": 3.3,
+                          "depthKm": 56,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-071",
+                          "occurredAt": "2026-03-04T03:18:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.12,
+                          "longitude": 123.06,
+                          "magnitude": 2.5,
+                          "depthKm": 32,
+                          "source": "USGS"
+                        }
+                      ],
+                      "total": 6
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/earthquakes/statistics": {
+      "get": {
+        "operationId": "getEarthquakeStatistics",
+        "summary": "Tren dan sampel magnitudo/kedalaman",
+        "description": "Gunakan interval harian hingga 31 hari, mingguan hingga 180 hari, dan bulanan untuk rentang berikutnya. Sertakan interval tanpa kejadian. samples berisi maksimal 250 kejadian terbaru, tanpa mengubah hitungan tren.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "NTT memakai kalender WITA (UTC+08:00). Indonesia memakai WIB (UTC+07:00).",
+            "required": false,
+            "schema": {
+              "default": "ntt",
+              "type": "string",
+              "enum": [
+                "ntt",
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tanggal awal inklusif menurut cakupan. Default 29 hari sebelum tanggal akhir.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tanggal akhir inklusif menurut cakupan. Default hari ini.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "minMagnitude",
+            "in": "query",
+            "description": "Batas bawah magnitudo inklusif.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Sumber kejadian.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BMKG",
+                "USGS"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari potongan nama wilayah tanpa membedakan kapital.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respons sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statistics"
+                },
+                "examples": {
+                  "simulasi": {
+                    "summary": "Data sintetis untuk contoh kontrak",
+                    "value": {
+                      "meta": {
+                        "dataset": "simulation",
+                        "coverage": "historical",
+                        "sourceLabel": "Skenario demo Gempa NTT",
+                        "updatedAt": "2026-03-27T06:00:00.000Z",
+                        "partial": false,
+                        "period": {
+                          "from": "2026-03-25",
+                          "to": "2026-03-27"
+                        }
+                      },
+                      "trend": [
+                        {
+                          "from": "2026-03-25",
+                          "to": "2026-03-25",
+                          "count": 2
+                        },
+                        {
+                          "from": "2026-03-26",
+                          "to": "2026-03-26",
+                          "count": 3
+                        },
+                        {
+                          "from": "2026-03-27",
+                          "to": "2026-03-27",
+                          "count": 3
+                        }
+                      ],
+                      "bucket": "day",
+                      "samples": [
+                        {
+                          "id": "demo-001",
+                          "occurredAt": "2026-03-27T05:42:00.000Z",
+                          "region": "Timur laut Larantuka, Flores Timur",
+                          "inNtt": true,
+                          "latitude": -8.26,
+                          "longitude": 123.01,
+                          "magnitude": 5.3,
+                          "depthKm": 29,
+                          "source": "BMKG",
+                          "bulletin": {
+                            "statement": "Contoh keterangan sumber untuk menguji tampilan portal."
+                          }
+                        },
+                        {
+                          "id": "demo-002",
+                          "occurredAt": "2026-03-27T03:18:00.000Z",
+                          "region": "Selatan Kota Kupang",
+                          "inNtt": true,
+                          "latitude": -10.33,
+                          "longitude": 123.71,
+                          "magnitude": 4.1,
+                          "depthKm": 26,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-003",
+                          "occurredAt": "2026-03-27T01:07:00.000Z",
+                          "region": "Barat daya Waingapu, Sumba Timur",
+                          "inNtt": true,
+                          "latitude": -9.93,
+                          "longitude": 119.91,
+                          "magnitude": 5.8,
+                          "depthKm": 45,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-004",
+                          "occurredAt": "2026-03-26T05:42:00.000Z",
+                          "region": "Utara Labuan Bajo, Manggarai Barat",
+                          "inNtt": true,
+                          "latitude": -8.27,
+                          "longitude": 119.92,
+                          "magnitude": 3.4,
+                          "depthKm": 64,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-005",
+                          "occurredAt": "2026-03-26T03:18:00.000Z",
+                          "region": "Laut Sawu, Nusa Tenggara Timur",
+                          "inNtt": true,
+                          "latitude": -9.54,
+                          "longitude": 122.37,
+                          "magnitude": 5.1,
+                          "depthKm": 83,
+                          "source": "USGS"
+                        },
+                        {
+                          "id": "demo-006",
+                          "occurredAt": "2026-03-26T01:07:00.000Z",
+                          "region": "Tenggara Ende, Pulau Flores",
+                          "inNtt": true,
+                          "latitude": -9.26,
+                          "longitude": 121.94,
+                          "magnitude": 2.7,
+                          "depthKm": 102,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-007",
+                          "occurredAt": "2026-03-25T05:42:00.000Z",
+                          "region": "Perairan Alor, Nusa Tenggara Timur",
+                          "inNtt": true,
+                          "latitude": -8.41,
+                          "longitude": 124.98,
+                          "magnitude": 4.4,
+                          "depthKm": 121,
+                          "source": "BMKG"
+                        },
+                        {
+                          "id": "demo-008",
+                          "occurredAt": "2026-03-25T03:18:00.000Z",
+                          "region": "Timur Maumere, Kabupaten Sikka",
+                          "inNtt": true,
+                          "latitude": -8.47,
+                          "longitude": 122.48,
+                          "magnitude": 6.1,
+                          "depthKm": 140,
+                          "source": "USGS"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/earthquakes/export": {
+      "get": {
+        "operationId": "exportEarthquakes",
+        "summary": "Unduh seluruh hasil filter",
+        "description": "Ekspor UTF-8 berformat CSV, dengan pelolosan pemisah, tanda kutip, baris baru, dan awalan formula pada bidang teks. Gunakan UTC dan titik desimal. Header: dataset,id,waktu_utc,lintang,bujur,magnitudo,kedalaman_km,wilayah,sumber. Ekspor publik memakai dataset TERVERIFIKASI.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "NTT memakai kalender WITA (UTC+08:00). Indonesia memakai WIB (UTC+07:00).",
+            "required": false,
+            "schema": {
+              "default": "ntt",
+              "type": "string",
+              "enum": [
+                "ntt",
+                "id"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tanggal awal inklusif menurut cakupan. Default 29 hari sebelum tanggal akhir.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tanggal akhir inklusif menurut cakupan. Default hari ini.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "minMagnitude",
+            "in": "query",
+            "description": "Batas bawah magnitudo inklusif.",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Sumber kejadian.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BMKG",
+                "USGS"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Cari potongan nama wilayah tanpa membedakan kapital.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seluruh hasil sesuai filter dan pengurutan katalog, tanpa paginasi.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/impact": {
+      "get": {
+        "operationId": "getImpact",
+        "summary": "Prioritas wilayah dan laporan lapangan",
+        "description": "Khusus NTT. regions adalah daftar kabupaten/kota yang tersedia untuk filter. Gunakan verified untuk agregat laporan terverifikasi, none dengan hitungan 0 untuk hasil kosong yang dikonfirmasi, dan unavailable dengan hitungan null bila sumber laporan belum dapat diperiksa. Gunakan simulation hanya pada skenario uji. Skor prioritas adalah hasil Gold, sedangkan jumlah penduduk merupakan konteks. Akses dan kebutuhan adalah agregat, tanpa identitas pelapor.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Tanggal awal inklusif menurut cakupan. Default 29 hari sebelum tanggal akhir.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Tanggal akhir inklusif menurut cakupan. Default hari ini.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "regionId",
+            "in": "query",
+            "description": "ID kabupaten/kota opsional dari daftar regions.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respons sukses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Impact"
+                },
+                "examples": {
+                  "simulasi": {
+                    "summary": "Data sintetis untuk contoh kontrak",
+                    "value": {
+                      "meta": {
+                        "dataset": "simulation",
+                        "coverage": "historical",
+                        "sourceLabel": "Skenario demo Gempa NTT",
+                        "updatedAt": "2026-03-27T06:00:00.000Z",
+                        "partial": false,
+                        "period": {
+                          "from": "2026-02-26",
+                          "to": "2026-03-27"
+                        }
+                      },
+                      "regions": [
+                        {
+                          "id": "5371",
+                          "name": "Kota Kupang"
+                        },
+                        {
+                          "id": "5306",
+                          "name": "Flores Timur"
+                        },
+                        {
+                          "id": "5315",
+                          "name": "Manggarai Barat"
+                        },
+                        {
+                          "id": "5302",
+                          "name": "Sumba Timur"
+                        }
+                      ],
+                      "reports": {
+                        "status": "simulation",
+                        "count": 2
+                      },
+                      "priorities": [
+                        {
+                          "regionId": "5371",
+                          "region": "Kota Kupang",
+                          "eventCount": 7,
+                          "population": 71800,
+                          "priorityScore": 79
+                        }
+                      ],
+                      "facilities": [
+                        {
+                          "regionId": "5371",
+                          "region": "Kota Kupang",
+                          "facilityType": "Puskesmas",
+                          "blocked": 0,
+                          "limited": 1,
+                          "accessible": 5
+                        }
+                      ],
+                      "needs": [
+                        {
+                          "regionId": "5371",
+                          "region": "Kota Kupang",
+                          "need": "Air bersih",
+                          "reportCount": 2,
+                          "peopleAffected": 21
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filter tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sumber data sementara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Meta": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "simulation"
+            ]
+          },
+          "coverage": {
+            "type": "string",
+            "enum": [
+              "historical",
+              "recent"
+            ]
+          },
+          "sourceLabel": {
+            "type": "string",
+            "minLength": 1
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dataset",
+          "coverage",
+          "sourceLabel",
+          "updatedAt",
+          "partial",
+          "period"
+        ],
+        "additionalProperties": false
+      },
+      "Earthquake": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "magnitude": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 10
+          },
+          "depthKm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "region": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "BMKG",
+              "USGS"
+            ]
+          },
+          "inNtt": {
+            "type": "boolean"
+          },
+          "bulletin": {
+            "type": "object",
+            "properties": {
+              "statement": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "statement"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "latitude",
+          "longitude",
+          "magnitude",
+          "depthKm",
+          "region",
+          "source",
+          "inNtt"
+        ],
+        "additionalProperties": false
+      },
+      "EarthquakePage": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation"
+                ]
+              },
+              "coverage": {
+                "type": "string",
+                "enum": [
+                  "historical",
+                  "recent"
+                ]
+              },
+              "sourceLabel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "dataset",
+              "coverage",
+              "sourceLabel",
+              "updatedAt",
+              "partial",
+              "period"
+            ],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "latitude": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "longitude": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "magnitude": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 10
+                },
+                "depthKm": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "BMKG",
+                    "USGS"
+                  ]
+                },
+                "inNtt": {
+                  "type": "boolean"
+                },
+                "bulletin": {
+                  "type": "object",
+                  "properties": {
+                    "statement": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "statement"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "occurredAt",
+                "latitude",
+                "longitude",
+                "magnitude",
+                "depthKm",
+                "region",
+                "source",
+                "inNtt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "page": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pageSize": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "meta",
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ],
+        "additionalProperties": false
+      },
+      "EarthquakeDetail": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation"
+                ]
+              },
+              "coverage": {
+                "type": "string",
+                "enum": [
+                  "historical",
+                  "recent"
+                ]
+              },
+              "sourceLabel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "dataset",
+              "coverage",
+              "sourceLabel",
+              "updatedAt",
+              "partial",
+              "period"
+            ],
+            "additionalProperties": false
+          },
+          "item": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+              },
+              "occurredAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "magnitude": {
+                "type": "number",
+                "minimum": -2,
+                "maximum": 10
+              },
+              "depthKm": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "BMKG",
+                  "USGS"
+                ]
+              },
+              "inNtt": {
+                "type": "boolean"
+              },
+              "bulletin": {
+                "type": "object",
+                "properties": {
+                  "statement": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "statement"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "occurredAt",
+              "latitude",
+              "longitude",
+              "magnitude",
+              "depthKm",
+              "region",
+              "source",
+              "inNtt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "meta",
+          "item"
+        ],
+        "additionalProperties": false
+      },
+      "MapResult": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation"
+                ]
+              },
+              "coverage": {
+                "type": "string",
+                "enum": [
+                  "historical",
+                  "recent"
+                ]
+              },
+              "sourceLabel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "dataset",
+              "coverage",
+              "sourceLabel",
+              "updatedAt",
+              "partial",
+              "period"
+            ],
+            "additionalProperties": false
+          },
+          "points": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "latitude": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "longitude": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "magnitude": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 10
+                },
+                "depthKm": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "BMKG",
+                    "USGS"
+                  ]
+                },
+                "inNtt": {
+                  "type": "boolean"
+                },
+                "bulletin": {
+                  "type": "object",
+                  "properties": {
+                    "statement": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "statement"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "occurredAt",
+                "latitude",
+                "longitude",
+                "magnitude",
+                "depthKm",
+                "region",
+                "source",
+                "inNtt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "clusters": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "center": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "center",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "recent": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "latitude": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "longitude": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "magnitude": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 10
+                },
+                "depthKm": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "BMKG",
+                    "USGS"
+                  ]
+                },
+                "inNtt": {
+                  "type": "boolean"
+                },
+                "bulletin": {
+                  "type": "object",
+                  "properties": {
+                    "statement": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "statement"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "occurredAt",
+                "latitude",
+                "longitude",
+                "magnitude",
+                "depthKm",
+                "region",
+                "source",
+                "inNtt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "meta",
+          "points",
+          "clusters",
+          "recent",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "Impact": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation"
+                ]
+              },
+              "coverage": {
+                "type": "string",
+                "enum": [
+                  "historical",
+                  "recent"
+                ]
+              },
+              "sourceLabel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "dataset",
+              "coverage",
+              "sourceLabel",
+              "updatedAt",
+              "partial",
+              "period"
+            ],
+            "additionalProperties": false
+          },
+          "reports": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation",
+                  "none",
+                  "unavailable"
+                ]
+              },
+              "count": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "priorities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "regionId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "eventCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "population": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "priorityScore": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "regionId",
+                "region",
+                "eventCount",
+                "population",
+                "priorityScore"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "facilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "regionId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "facilityType": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "blocked": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limited": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "accessible": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "regionId",
+                "region",
+                "facilityType",
+                "blocked",
+                "limited",
+                "accessible"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "regionId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "need": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reportCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "peopleAffected": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "regionId",
+                "region",
+                "need",
+                "reportCount",
+                "peopleAffected"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "reports",
+          "regions",
+          "priorities",
+          "facilities",
+          "needs"
+        ],
+        "additionalProperties": false
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation"
+                ]
+              },
+              "coverage": {
+                "type": "string",
+                "enum": [
+                  "historical",
+                  "recent"
+                ]
+              },
+              "sourceLabel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "dataset",
+              "coverage",
+              "sourceLabel",
+              "updatedAt",
+              "partial",
+              "period"
+            ],
+            "additionalProperties": false
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "eventCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxMagnitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "averageDepthKm": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "eventCount",
+              "maxMagnitude",
+              "averageDepthKm"
+            ],
+            "additionalProperties": false
+          },
+          "recent": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "latitude": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "longitude": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "magnitude": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 10
+                },
+                "depthKm": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "BMKG",
+                    "USGS"
+                  ]
+                },
+                "inNtt": {
+                  "type": "boolean"
+                },
+                "bulletin": {
+                  "type": "object",
+                  "properties": {
+                    "statement": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "statement"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "occurredAt",
+                "latitude",
+                "longitude",
+                "magnitude",
+                "depthKm",
+                "region",
+                "source",
+                "inNtt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "summary",
+          "recent"
+        ],
+        "additionalProperties": false
+      },
+      "Statistics": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "type": "object",
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "simulation"
+                ]
+              },
+              "coverage": {
+                "type": "string",
+                "enum": [
+                  "historical",
+                  "recent"
+                ]
+              },
+              "sourceLabel": {
+                "type": "string",
+                "minLength": 1
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      },
+                      "to": {
+                        "type": "string",
+                        "format": "date",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "dataset",
+              "coverage",
+              "sourceLabel",
+              "updatedAt",
+              "partial",
+              "period"
+            ],
+            "additionalProperties": false
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "to": {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "count"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "samples": {
+            "maxItems": 250,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$"
+                },
+                "occurredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "latitude": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "longitude": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "magnitude": {
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 10
+                },
+                "depthKm": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "region": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "BMKG",
+                    "USGS"
+                  ]
+                },
+                "inNtt": {
+                  "type": "boolean"
+                },
+                "bulletin": {
+                  "type": "object",
+                  "properties": {
+                    "statement": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "statement"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "occurredAt",
+                "latitude",
+                "longitude",
+                "magnitude",
+                "depthKm",
+                "region",
+                "source",
+                "inNtt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "meta",
+          "bucket",
+          "trend",
+          "samples"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

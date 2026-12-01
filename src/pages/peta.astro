@@ -1,0 +1,68 @@
+---
+import Base from "../layouts/Base.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Filters from "../components/Filters.astro";
+import DataStatus from "../components/DataStatus.astro";
+import EventTable from "../components/EventTable.astro";
+import MapPanel from "../components/MapPanel.astro";
+---
+<Base page="map" title="Peta Gempa">
+  <PageTitle section="Pemantauan" title="Peta gempa bumi" description="Telusuri sebaran episentrum menurut wilayah, waktu, magnitudo, dan sumber data." icon="map" />
+  <Filters />
+  <DataStatus loading="Memuat sebaran titik gempa…" />
+  <div class="map-route">
+    <MapPanel />
+    <section class="surface list-panel">
+      <header class="panel-head"><div class="panel-title"><div><h2>Kejadian dalam tampilan peta</h2><p data-map-count>Daftar mengikuti area peta yang sedang terlihat.</p></div></div></header>
+      <EventTable map />
+    </section>
+  </div>
+</Base>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { fmtNumber } from "../lib/gempa.js";
+  import { createMap } from "../lib/map.js";
+  import { bindFilters, renderEvents, select, status } from "../lib/ui.js";
+
+  const state = status();
+  const request = latestRequest();
+  let filters;
+  let lastQuery;
+  const map = createMap({ onViewportChange: (viewport) => { if (filters) load(viewport); } });
+  const count = select("[data-map-count]");
+
+  function load(viewport = map.viewport(), force = false) {
+    const options = { ...filters, ...viewport };
+    const query = JSON.stringify(options);
+    if (!force && lastQuery === query) return;
+    lastQuery = query;
+    state.set("loading");
+    return request.run((signal) => fetchData("map", options, signal), {
+      success({ meta, points, clusters, recent, total }) {
+        const emptyText = meta.coverage === "recent" ? "Tidak ada titik pada sampel feed di area ini." : "Tidak ada kejadian pada area ini.";
+        state.data(meta, options.scope, total ? "" : emptyText);
+        count.textContent = total > recent.length
+          ? `${fmtNumber(recent.length)} kejadian terbaru dari ${fmtNumber(total)} di area peta.`
+          : `${fmtNumber(total)} kejadian di area peta.`;
+        map.render(points, clusters);
+        renderEvents(recent, options.scope, { focus: map.focus, emptyText });
+      },
+      failure(error) {
+        state.set("error", error.message, () => load(map.viewport(), true));
+        count.textContent = "Data area peta belum tersedia.";
+        map.render([], []);
+        renderEvents([], options.scope, { focus: map.focus, emptyText: "Daftar kejadian belum tersedia." });
+      },
+    });
+  }
+
+  bindFilters(select("[data-filters]"), (next) => {
+    filters = next;
+    lastQuery = null;
+    count.textContent = "Memuat kejadian pada area peta…";
+    map.setScope(filters.scope);
+    map.render([], []);
+    renderEvents([], filters.scope, { focus: map.focus, emptyText: "Memuat kejadian…" });
+    load();
+  });
+</script>

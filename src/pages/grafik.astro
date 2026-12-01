@@ -1,0 +1,147 @@
+---
+import Base from "../layouts/Base.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Filters from "../components/Filters.astro";
+import DataTabs from "../components/DataTabs.astro";
+import DataStatus from "../components/DataStatus.astro";
+---
+<Base page="data" title="Grafik Gempa">
+  <PageTitle section="Data Gempa" title="Grafik dan tren gempa" description="Lihat perubahan jumlah kejadian dan hubungan kedalaman dengan magnitudo." icon="bars" />
+  <DataTabs current="charts" />
+  <Filters />
+  <DataStatus loading="Memuat statistik historis…" />
+  <div class="two-col" data-chart-results hidden>
+    <section class="surface chart-panel">
+      <header class="panel-head"><div class="panel-title"><div><h2>Tren jumlah kejadian</h2><p data-trend-caption>Jumlah gempa per interval waktu</p></div></div></header>
+      <div class="chart-canvas"><canvas data-chart="trend" role="img" aria-label="Grafik jumlah gempa menurut interval waktu"></canvas></div>
+      <details class="chart-summary"><summary>Ringkasan grafik tren</summary><div data-chart-summary="trend"></div></details>
+    </section>
+    <section class="surface chart-panel">
+      <header class="panel-head"><div class="panel-title"><div><h2>Magnitudo dan kedalaman</h2><p data-depth-caption>Sampel kejadian dengan kedalaman tercatat</p></div></div></header>
+      <div class="chart-canvas"><canvas data-chart="depth" role="img" aria-label="Grafik sebar magnitudo dan kedalaman dalam kilometer"></canvas></div>
+      <details class="chart-summary"><summary>Ringkasan grafik kedalaman</summary><div data-chart-summary="depth"></div></details>
+    </section>
+  </div>
+</Base>
+<script>
+  import { BarController, BarElement, CategoryScale, Chart, LinearScale, PointElement, ScatterController, Tooltip } from "chart.js";
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { fmtDepth, fmtMagnitude, fmtNumber, MAG_BANDS, magColorToken, portalUrl } from "../lib/gempa.js";
+  import { bindFilters, element, select, selectAll, status } from "../lib/ui.js";
+
+  Chart.register(BarController, BarElement, CategoryScale, LinearScale, PointElement, ScatterController, Tooltip);
+  Chart.defaults.font.family = 'Manrope Variable, system-ui, sans-serif';
+
+  const request = latestRequest();
+  const state = status();
+  const results = select("[data-chart-results]");
+  const trendCanvas = select('[data-chart="trend"]');
+  const depthCanvas = select('[data-chart="depth"]');
+  const chartOptions = { responsive: true, maintainAspectRatio: false, animation: false };
+  let charts = [];
+  let palette = readPalette();
+  const labels = { day: "Harian", week: "Mingguan", month: "Bulanan" };
+  const dayLabel = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "numeric", month: "short" });
+  const monthLabel = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", month: "short", year: "numeric" });
+  const intervalLabel = (date, bucket) => (bucket === "month" ? monthLabel : dayLabel).format(new Date(date));
+
+  function readPalette() {
+    const style = getComputedStyle(document.documentElement);
+    const tokens = ["--subtle", "--text", "--border", "--panel", "--accent", ...MAG_BANDS.map(({ color }) => color)];
+    return Object.fromEntries(tokens.map((token) => [token, style.getPropertyValue(token).trim()]));
+  }
+
+  function axis(options = {}) {
+    return {
+      ...options,
+      ticks: { color: () => palette["--subtle"], ...options.ticks },
+      title: { color: () => palette["--text"], ...options.title },
+      grid: { color: () => palette["--border"], ...options.grid },
+      border: { color: () => palette["--border"] },
+    };
+  }
+
+  const tooltipColors = {
+    backgroundColor: () => palette["--panel"],
+    titleColor: () => palette["--text"],
+    bodyColor: () => palette["--subtle"],
+    borderColor: () => palette["--border"],
+    borderWidth: 1,
+  };
+
+  addEventListener("gempa:themechange", () => {
+    palette = readPalette();
+    charts.forEach((chart) => chart.update("none"));
+  });
+
+  function clearCharts() {
+    charts.forEach((chart) => chart.destroy());
+    charts = [];
+    results.hidden = true;
+  }
+
+  function render({ bucket, trend, samples }, total) {
+    const depths = samples.filter(({ depthKm }) => depthKm != null);
+    const trendSummary = select('[data-chart-summary="trend"]');
+    const depthSummary = select('[data-chart-summary="depth"]');
+    select("[data-trend-caption]").textContent = `${labels[bucket]} · ${fmtNumber(total)} kejadian`;
+    select("[data-depth-caption]").textContent = depths.length
+      ? `${fmtNumber(depths.length)} sampel dengan kedalaman tercatat` : "Kedalaman belum tersedia pada sampel periode ini.";
+    trendSummary.replaceChildren(element("p", "", `${fmtNumber(total)} kejadian pada ${fmtNumber(trend.length)} interval. Menampilkan ringkasan 12 interval terakhir.`));
+    const list = element("ul");
+    for (const row of trend.slice(-12)) {
+      list.append(element("li", "", `${row.from} – ${row.to} · ${fmtNumber(row.count)} kejadian`));
+    }
+    trendSummary.append(list);
+    const extent = depths.length
+      ? `${fmtDepth(Math.min(...depths.map(({ depthKm }) => depthKm)))} hingga ${fmtDepth(Math.max(...depths.map(({ depthKm }) => depthKm)))}`
+      : "Kedalaman belum tersedia.";
+    depthSummary.replaceChildren(element("p", "", `${fmtNumber(depths.length)} sampel. ${extent}`));
+    results.hidden = false;
+    const bar = new Chart(trendCanvas, {
+      type: "bar",
+      data: {
+        labels: trend.map(({ from }) => intervalLabel(from, bucket)),
+        datasets: [{ label: "Kejadian", data: trend.map(({ count }) => count), backgroundColor: () => palette["--accent"], borderRadius: 4 }],
+      },
+      options: {
+        ...chartOptions,
+        scales: { y: axis({ beginAtZero: true, ticks: { precision: 0 } }), x: axis({ ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }) },
+        plugins: { tooltip: { ...tooltipColors, callbacks: { title: ([entry]) => `${trend[entry.dataIndex].from} – ${trend[entry.dataIndex].to}` } } },
+      },
+    });
+
+    const scatter = new Chart(depthCanvas, {
+      type: "scatter",
+      data: {
+        datasets: [{
+          label: "Gempa",
+          data: depths.map(({ magnitude, depthKm }) => ({ x: magnitude, y: depthKm })),
+          backgroundColor: ({ raw }) => raw ? palette[magColorToken(raw.x)] : palette["--accent"],
+          pointRadius: 4,
+        }],
+      },
+      options: {
+        ...chartOptions,
+        scales: { x: axis({ title: { display: true, text: "Magnitudo" } }), y: axis({ reverse: true, title: { display: true, text: "Kedalaman (km)" } }) },
+        plugins: { tooltip: { ...tooltipColors, callbacks: { label: ({ parsed }) => `${fmtMagnitude(parsed.x)} · ${fmtDepth(parsed.y)}` } } },
+      },
+    });
+    charts = [bar, scatter];
+  }
+
+  function load(filters) {
+    state.set("loading");
+    clearCharts();
+    for (const tab of selectAll("[data-data-view]")) tab.href = portalUrl(tab.dataset.dataView, filters);
+    return request.run((signal) => fetchData("statistics", filters, signal), {
+      success(result) {
+        const total = result.trend.reduce((sum, { count }) => sum + count, 0);
+        state.data(result.meta, filters.scope, total ? "" : "Tidak ada kejadian untuk digrafikkan pada periode ini.");
+        if (total) render(result, total);
+      },
+      failure(error) { state.set("error", error.message + " Statistik historis memerlukan API utama.", () => load(filters)); },
+    });
+  }
+  bindFilters(select("[data-filters]"), load);
+</script>

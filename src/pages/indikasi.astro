@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import PageTitle from "../components/PageTitle.astro";
+import DataStatus from "../components/DataStatus.astro";
+import Scope from "../components/Scope.astro";
+import DataTabs from "../components/DataTabs.astro";
+import Icon from "../components/Icon.astro";
+---
+<Base title="Indikasi Awal Gempa" page="data">
+  <PageTitle section="Informasi BMKG" title="Indikasi awal gempa" description="Lihat parameter kejadian terbaru dari BMKG dan keterangan sumbernya saat tersedia." icon="signal" />
+  <DataTabs current="early" />
+  <div class="highlight"><p><strong>Informasi gempa dan tsunami</strong> tersedia melalui kanal resmi <a href="https://inatews.bmkg.go.id/">InaTEWS BMKG <Icon name="external" size={14} /></a>.</p></div>
+  <div class="dashboard-heading"><h2>Kejadian BMKG terbaru</h2><Scope /></div>
+  <DataStatus loading="Memuat data BMKG…" />
+  <article class="surface detail-panel" data-detail hidden></article>
+</Base>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { showDetail } from "../lib/detail.js";
+  import { portalUrl } from "../lib/gempa.js";
+  import { bindScope, select, selectAll, status } from "../lib/ui.js";
+
+  const request = latestRequest();
+  const state = status();
+  const detail = select("[data-detail]");
+  function load(filters) {
+    detail.hidden = true;
+    for (const tab of selectAll("[data-data-view]")) tab.href = portalUrl(tab.dataset.dataView, filters);
+    state.set("loading");
+    return request.run((signal) => fetchData("overview", { ...filters, source: "BMKG" }, signal), {
+      success({ meta, recent }) {
+        const event = recent.find((item) => item.source === "BMKG");
+        state.data(meta, filters.scope, event ? "" : "Belum ada kejadian BMKG pada cakupan ini.");
+        if (event) showDetail(detail, event, filters.scope);
+      },
+      failure(error) { state.set("error", error.message, () => load(filters)); },
+    });
+  }
+  bindScope(load);
+</script>

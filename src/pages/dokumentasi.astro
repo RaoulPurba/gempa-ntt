@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import PageTitle from "../components/PageTitle.astro";
+import DataStatus from "../components/DataStatus.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base title="Dokumentasi Data">
+  <PageTitle section="Tentang Portal" title="Dokumentasi data" description="Cara membaca data, memahami cakupan, dan menelusuri sumber yang dipakai Gempa NTT." icon="book" />
+  <DataStatus loading="Memeriksa sumber katalog…" />
+  <div class="two-col">
+    <section class="surface content-card">
+      <h2>Sumber dan pembaruan</h2>
+      <p>Katalog menggabungkan data BMKG dan USGS melalui API Gempa NTT. Saat API utama bermasalah, Beranda, Peta, dan Indikasi Awal menggunakan feed terbaru BMKG dengan label cakupan terbatas.</p>
+      <a class="inline-link" href="https://data.bmkg.go.id/gempabumi/">Data terbuka BMKG <Icon name="external" size={15} /></a>
+      <a class="inline-link" href="https://earthquake.usgs.gov/fdsnws/event/1/">Katalog gempa USGS <Icon name="external" size={15} /></a>
+    </section>
+    <section class="surface content-card">
+      <h2>Cakupan dan waktu</h2>
+      <p>Cakupan awal adalah NTT dan 30 hari terakhir. Tanggal filter mengikuti WITA untuk NTT dan WIB untuk Indonesia. CSV memakai UTC. Untuk feed BMKG, seleksi NTT memakai kotak koordinat perkiraan di sekitar 8°–11,2° LS dan 118,9°–125,3° BT.</p>
+    </section>
+    <section class="surface content-card">
+      <h2>Metode dan kualitas</h2>
+      <p>Pipeline Medallion menyimpan data mentah di Bronze, memeriksa format dan duplikasi di Silver, lalu menyediakan agregat wilayah di Gold. Portal menampilkan sumber, waktu pembaruan, dan penanda data parsial saat tersedia.</p>
+    </section>
+    <section class="surface content-card">
+      <h2>Data wilayah dan simulasi</h2>
+      <p>Jumlah penduduk memberi konteks wilayah. Angka dampak memakai laporan terverifikasi. Skenario uji dapat dibuka melalui mode demo dan diberi label Simulasi di setiap halaman serta unduhan.</p>
+      <a class="inline-link" href={base + "?mode=demo"}>Buka mode demo <Icon name="arrow" size={15} /></a>
+    </section>
+  </div>
+</Base>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { readFilters } from "../lib/gempa.js";
+  import { status } from "../lib/ui.js";
+
+  const request = latestRequest();
+  const state = status();
+  const filters = readFilters(new URLSearchParams(location.search));
+  function load() {
+    state.set("loading");
+    return request.run((signal) => fetchData("overview", filters, signal), {
+      success({ meta }) { state.data(meta, filters.scope); },
+      failure(error) { state.set("error", error.message, load); },
+    });
+  }
+  load();
+</script>

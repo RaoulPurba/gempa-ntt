@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ivy mencoba Maven Central dulu, lalu mirror Aliyun sebagai cadangan
+     (dulu repo1.maven.org tidak bisa diakses dari jaringan tertentu). -->
+<ivysettings>
+  <settings defaultResolver="utama"/>
+  <resolvers>
+    <chain name="utama" returnFirst="true">
+      <ibiblio name="central" m2compatible="true" root="https://repo1.maven.org/maven2/"/>
+      <ibiblio name="aliyun" m2compatible="true" root="https://maven.aliyun.com/repository/public"/>
+    </chain>
+  </resolvers>
+</ivysettings>

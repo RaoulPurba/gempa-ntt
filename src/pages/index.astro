@@ -1,0 +1,146 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import DataStatus from "../components/DataStatus.astro";
+import MapPanel from "../components/MapPanel.astro";
+import Scope from "../components/Scope.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const stats = [
+  { key: "count", label: "Kejadian tercatat", note: "Jumlah dalam periode terpilih", icon: "pulse" },
+  { key: "magnitude", label: "Magnitudo tertinggi", note: "Dalam cakupan pemantauan", icon: "up", tone: "warm" },
+  { key: "depth", label: "Rata-rata kedalaman", note: "Kejadian dengan data kedalaman", icon: "layers", tone: "blue" },
+  { key: "time", label: "Waktu kejadian terakhir", note: "", icon: "clock", tone: "lilac" },
+];
+---
+<Base page="home">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-intro">
+      <div class="eyebrow"><Icon name="signal" size={15} /> Portal Pemantauan Seismik</div>
+      <h1 id="hero-title">Pantau Gempa Bumi <span>di Nusa <span class="hero-place">Tenggara Timur</span></span></h1>
+      <p>Jelajahi kejadian terkini, sebaran episentrum, dan tren gempa NTT serta Indonesia dalam satu portal.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href={base + "peta/"} data-home-route="peta/" data-portal><Icon name="map" size={17} /> Jelajahi peta <Icon name="arrow" size={16} /></a>
+        <a class="button button-muted" href={base + "data/"} data-home-route="data/" data-portal><Icon name="bars" size={17} /> Lihat katalog</a>
+      </div>
+    </div>
+    <section class="latest-card glass" aria-labelledby="latest-heading">
+      <div class="latest-head">
+        <div class="eyebrow" id="latest-heading"><Icon name="pulse" size={17} /> Gempa terbaru</div>
+        <span data-latest-source class="latest-source" hidden></span>
+      </div>
+      <div>
+        <strong class="latest-magnitude" data-latest-mag>—</strong>
+        <h2 class="latest-region" data-latest-region>Memuat kejadian…</h2>
+        <div class="latest-meta">
+          <span><Icon name="clock" size={15} /><time data-latest-time>—</time></span>
+          <span><Icon name="layers" size={15} /><span data-latest-depth>—</span></span>
+        </div>
+      </div>
+      <div class="latest-foot"><span data-latest-scope>Nusa Tenggara Timur</span><a class="inline-link" href={base + "data/"} data-latest-link hidden>Detail kejadian <Icon name="arrow" size={15} /></a></div>
+    </section>
+  </section>
+
+  <section aria-labelledby="monitoring-heading">
+    <header class="dashboard-heading">
+      <div><h2 id="monitoring-heading">Ringkasan pemantauan</h2><p data-window>30 hari terakhir · Nusa Tenggara Timur</p></div>
+      <Scope />
+    </header>
+    <DataStatus loading="Menghubungkan ke sumber data…" />
+    <div class="stats-grid">
+      {stats.map(({ key, label, note, icon, tone }) => (
+        <div class="glass stat">
+          <div class="stat-header"><span>{label}</span><span class:list={["stat-icon", tone]}><Icon name={icon} size={17} /></span></div>
+          <strong class:list={{ "stat-time": key === "time" }} data-stat={key}>—</strong><span data-stat-note={key}>{note}</span>
+        </div>
+      ))}
+    </div>
+    <div class="dashboard-grid">
+      <MapPanel compact />
+      <section class="surface recent-panel">
+        <header class="panel-head">
+          <div class="panel-title"><span class="panel-icon"><Icon name="pulse" size={19} /></span><div><h2>Daftar kejadian</h2><p>Diurutkan dari kejadian terbaru</p></div></div>
+        </header>
+        <ol class="recent-list" data-recent-list><li class="recent-empty">Memuat kejadian…</li></ol>
+        <div class="recent-end"><a class="inline-link" href={base + "data/"} data-home-route="data/" data-portal>Lihat katalog gempa <Icon name="arrow" size={15} /></a></div>
+      </section>
+    </div>
+  </section>
+</Base>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { buildMap, fmtDepth, fmtMagnitude, fmtNumber, fmtPeriod, fmtTime, magColor, portalUrl, SCOPE_LABEL } from "../lib/gempa.js";
+  import { createMap } from "../lib/map.js";
+  import { bindScope, element, eventUrl, link, magnitudeBadge, select, selectAll, status } from "../lib/ui.js";
+
+  const state = status();
+  const request = latestRequest();
+  const map = createMap({ compact: true });
+  const recentList = select("[data-recent-list]");
+  const latestSource = select("[data-latest-source]");
+  const latestTime = select("[data-latest-time]");
+  const latestLink = select("[data-latest-link]");
+
+  function render(recent, summary, scope, message) {
+    const event = recent[0];
+    select("[data-latest-mag]").textContent = fmtMagnitude(event?.magnitude);
+    select("[data-latest-mag]").style.color = event ? magColor(event.magnitude) : "";
+    select("[data-latest-region]").textContent = event?.region ?? message;
+    select("[data-latest-depth]").textContent = fmtDepth(event?.depthKm);
+    latestSource.textContent = event?.source ?? "";
+    latestSource.hidden = !event;
+    latestTime.textContent = fmtTime(event?.occurredAt, scope);
+    latestTime.dateTime = event?.occurredAt ?? "";
+    latestLink.hidden = !event;
+    if (event) latestLink.href = eventUrl(event, scope);
+    select('[data-stat="count"]').textContent = fmtNumber(summary?.eventCount);
+    select('[data-stat="magnitude"]').textContent = fmtMagnitude(summary?.maxMagnitude);
+    select('[data-stat="depth"]').textContent = fmtDepth(summary?.averageDepthKm);
+    select('[data-stat="time"]').textContent = fmtTime(event?.occurredAt, scope);
+    select('[data-stat-note="time"]').textContent = event ? event.source : "";
+
+    recentList.replaceChildren(...recent.slice(0, 6).map((quake) => {
+      const item = element("li");
+      const row = link("", eventUrl(quake, scope), "recent-event");
+      const copy = element("span");
+      copy.append(element("strong", "", quake.region), element("small", "", `${fmtTime(quake.occurredAt, scope)} · ${quake.source}`));
+      const arrow = element("span", "recent-arrow", "›");
+      arrow.setAttribute("aria-hidden", "true");
+      row.append(magnitudeBadge(quake.magnitude), copy, arrow);
+      item.append(row);
+      return item;
+    }));
+    if (!recent.length) recentList.append(element("li", "recent-empty", message));
+    const { points, clusters } = buildMap(recent, map.viewport());
+    map.render(points, clusters);
+  }
+
+  function load(filters) {
+    const { scope } = filters;
+    map.setScope(scope);
+    select("[data-latest-scope]").textContent = SCOPE_LABEL[scope];
+    select("[data-window]").textContent = `${fmtPeriod(filters)} · ${SCOPE_LABEL[scope]}`;
+    for (const anchor of selectAll("[data-home-route], [data-map-link]")) {
+      anchor.href = portalUrl(anchor.dataset.homeRoute ?? "peta/", filters);
+    }
+    state.set("loading");
+    render([], null, scope, "Memuat kejadian…");
+    return request.run((signal) => fetchData("overview", filters, signal), {
+      success({ meta, summary, recent }) {
+        const empty = meta.coverage === "recent" ? "Tidak ada kejadian pada sampel feed ini." : "Belum ada kejadian dalam cakupan ini.";
+        state.data(meta, scope, recent.length ? "" : empty);
+        render(recent, summary, scope, empty);
+        if (meta.coverage === "recent" || meta.partial) {
+          select("[data-window]").textContent = `Data tersedia · ${SCOPE_LABEL[scope]}`;
+        } else if (meta.period) {
+          select("[data-window]").textContent = `${fmtPeriod(meta.period)} · ${SCOPE_LABEL[scope]}`;
+        }
+      },
+      failure(error) {
+        state.set("error", error.message, () => load(filters));
+        render([], null, scope, "Data kejadian tidak tersedia.");
+      },
+    });
+  }
+
+  bindScope(load);
+</script>

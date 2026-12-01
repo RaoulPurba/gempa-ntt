@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+
+if [ -n "$SITE_PREFIX" ] && ! printf '%s' "$SITE_PREFIX" | LC_ALL=C grep -Eq '^/[a-zA-Z0-9_-]+$'; then
+    printf '%s\n' 'SITE_PREFIX harus kosong atau berupa satu segmen seperti /pabd-kel2.' >&2
+    exit 1
+fi
+
+if [ -n "$API_UPSTREAM" ] && ! printf '%s' "$API_UPSTREAM" | LC_ALL=C grep -Eq '^https?://[a-zA-Z0-9.-]+(:[0-9]+)?(/[a-zA-Z0-9_~-]+)*$'; then
+    printf '%s\n' 'API_UPSTREAM harus berupa URL HTTP(S) tanpa garis miring penutup.' >&2
+    exit 1
+fi
+
+if [ ! -f "/usr/share/nginx/html${SITE_PREFIX}/index.html" ]; then
+    printf '%s\n' 'SITE_PREFIX runtime harus sama dengan prefix yang dipakai saat build.' >&2
+    exit 1
+fi
+
+# Nginx's asynchronous DNS resolver does not read the host-gateway entry in /etc/hosts.
+api_endpoint=${API_UPSTREAM#*://}
+API_HTTP_HOST=${api_endpoint%%/*}
+API_TLS_NAME=${API_HTTP_HOST%%:*}
+API_CONNECT_ORIGIN=$API_UPSTREAM
+
+if [ "$API_TLS_NAME" = "host.docker.internal" ]; then
+    gateway_ip=$(getent hosts "$API_TLS_NAME" | awk 'NR == 1 { print $1 }')
+    if [ -n "$gateway_ip" ]; then
+        case "$gateway_ip" in
+            *:*) gateway_ip="[$gateway_ip]" ;;
+        esac
+        api_scheme=${API_UPSTREAM%%://*}
+        api_suffix=${api_endpoint#"$API_TLS_NAME"}
+        API_CONNECT_ORIGIN="${api_scheme}://${gateway_ip}${api_suffix}"
+    fi
+fi
+
+export API_CONNECT_ORIGIN API_HTTP_HOST API_TLS_NAME

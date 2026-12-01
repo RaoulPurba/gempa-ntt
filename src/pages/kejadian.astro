@@ -1,0 +1,49 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import PageTitle from "../components/PageTitle.astro";
+import DataStatus from "../components/DataStatus.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base title="Detail Kejadian" page="data">
+  <PageTitle section="Data Gempa" title="Detail kejadian" icon="pin">
+    <a href={base + "data/"} data-back data-portal class="button button-muted button-small"><Icon name="layers" size={16} /> Katalog gempa</a>
+  </PageTitle>
+  <DataStatus loading="Memuat detail kejadian…" />
+  <article class="surface detail-panel" data-detail hidden></article>
+</Base>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { showDetail } from "../lib/detail.js";
+  import { portalUrl } from "../lib/gempa.js";
+  import { select, status } from "../lib/ui.js";
+
+  const query = new URLSearchParams(location.search);
+  const id = query.get("id") ?? "";
+  const scope = query.get("scope") === "id" ? "id" : "ntt";
+  const state = status();
+  const detail = select("[data-detail]");
+  const request = latestRequest();
+  select("[data-back]").href = portalUrl("data/", { scope });
+
+  function load() {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$/.test(id)) {
+      state.set("error", "Tautan kejadian tidak valid. Pilih kejadian dari katalog.");
+      return;
+    }
+    detail.hidden = true;
+    state.set("loading");
+    return request.run((signal) => fetchData("detail", { id }, signal), {
+      success({ meta, item }) {
+        state.data(meta, scope);
+        showDetail(detail, item, scope);
+        document.title = `${item.region} · Gempa NTT`;
+      },
+      failure(error) {
+        state.set("error", error.status === 404 ? "Kejadian tidak ditemukan pada sumber ini." : error.message,
+          error.status === 404 ? undefined : load);
+      },
+    });
+  }
+  load();
+</script>

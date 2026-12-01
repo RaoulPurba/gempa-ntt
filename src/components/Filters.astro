@@ -1,0 +1,24 @@
+---
+import Icon from "./Icon.astro";
+import { MIN_DAY, MAX_DAY } from "../lib/gempa.js";
+const { kind = "events" } = Astro.props;
+---
+<form class:list={["filters", "glass", { "filters-impact": kind === "impact" }]} data-filters aria-label="Filter data">
+  {kind === "impact" ? (
+    <label>Wilayah<select name="regionId"><option value="">Seluruh NTT</option></select></label>
+  ) : (
+    <label>Cakupan<select name="scope"><option value="ntt">Nusa Tenggara Timur</option><option value="id">Indonesia</option></select></label>
+  )}
+  <label>Dari<input type="date" name="from" required min={MIN_DAY} max={MAX_DAY} /></label>
+  <label>Sampai<input type="date" name="to" required min={MIN_DAY} max={MAX_DAY} /></label>
+  {kind === "events" && (
+    <>
+      <label>Magnitudo min.<select name="minMagnitude">
+        <option value="">Semua</option><option value="3">M3 ke atas</option><option value="4">M4 ke atas</option><option value="5">M5 ke atas</option><option value="6">M6 ke atas</option><option value="7">M7 ke atas</option>
+      </select></label>
+      <label>Sumber<select name="source"><option value="">Semua sumber</option><option>BMKG</option><option>USGS</option></select></label>
+      <label class="filter-search">Cari wilayah<input type="search" name="q" maxlength="100" placeholder="Contoh: Flores Timur" /></label>
+    </>
+  )}
+  <div class="filter-actions"><button type="submit" class="button button-primary button-small"><Icon name="filter" size={16} /> Terapkan</button><button type="button" class="button button-quiet button-small" data-reset>Reset</button></div>
+</form>

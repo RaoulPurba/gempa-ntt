@@ -1,0 +1,98 @@
+---
+import Base from "../layouts/Base.astro";
+import PageTitle from "../components/PageTitle.astro";
+import Icon from "../components/Icon.astro";
+import Filters from "../components/Filters.astro";
+import DataTabs from "../components/DataTabs.astro";
+import DataStatus from "../components/DataStatus.astro";
+import EventTable from "../components/EventTable.astro";
+---
+<Base page="data" title="Katalog Gempa">
+  <PageTitle section="Data Gempa" title="Katalog gempa bumi" description="Cari kejadian historis BMKG dan USGS, buka detail, atau unduh data sesuai filter." icon="layers" />
+  <DataTabs current="data" />
+  <Filters />
+  <DataStatus loading="Memuat katalog gempa…" />
+  <DataStatus name="export" loading="Menyiapkan CSV…" initiallyHidden />
+  <section class="surface list-panel" aria-label="Katalog gempa">
+    <header class="panel-head">
+      <div class="panel-title"><div><h2>Kejadian gempa</h2><p data-result-count>Memuat hasil pencarian…</p></div></div>
+      <button type="button" class="button button-muted button-small" data-export disabled><Icon name="download" size={16} /> Unduh CSV</button>
+    </header>
+    <EventTable />
+    <div class="pagination" aria-label="Halaman katalog" data-pagination hidden>
+      <span data-page-number></span>
+      <div><button type="button" class="button button-muted button-small" data-prev>Sebelumnya</button><button type="button" class="button button-muted button-small" data-next>Berikutnya</button></div>
+    </div>
+  </section>
+</Base>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { fmtNumber, isDemo, portalUrl } from "../lib/gempa.js";
+  import { bindFilters, downloadFile, renderEvents, select, selectAll, status } from "../lib/ui.js";
+
+  const state = status();
+  const exportState = status("export");
+  const request = latestRequest();
+  const exportRequest = latestRequest();
+  const exportButton = select("[data-export]");
+  const exportNotice = select('[data-status="export"]');
+  const pagination = select("[data-pagination]");
+  const prev = select("[data-prev]");
+  const next = select("[data-next]");
+  const resultCount = select("[data-result-count]");
+  const pageSize = 12;
+  let activeFilters;
+
+  function load(filters, page) {
+    activeFilters = filters;
+    exportRequest.cancel();
+    exportNotice.hidden = true;
+    exportButton.disabled = true;
+    pagination.hidden = true;
+    state.set("loading");
+    resultCount.textContent = "Memuat hasil pencarian…";
+    renderEvents([], filters.scope, { emptyText: "Memuat kejadian…" });
+    for (const tab of selectAll("[data-data-view]")) tab.href = portalUrl(tab.dataset.dataView, filters);
+    return request.run((signal) => fetchData("catalog", { ...filters, page, pageSize }, signal), {
+      success({ meta, items, total, page: currentPage, pageSize: returnedSize }) {
+        const pages = Math.max(1, Math.ceil(total / returnedSize));
+        if (currentPage > pages) {
+          controls.setPage(pages);
+          return;
+        }
+        state.data(meta, filters.scope, total ? "" : "Tidak ada kejadian yang cocok dengan filter.");
+        resultCount.textContent = `${fmtNumber(total)} kejadian sesuai filter`;
+        renderEvents(items, filters.scope);
+        exportButton.disabled = total === 0 || meta.coverage !== "historical";
+        pagination.hidden = pages === 1;
+        select("[data-page-number]").textContent = `Halaman ${fmtNumber(currentPage)} dari ${fmtNumber(pages)}`;
+        prev.disabled = currentPage <= 1;
+        next.disabled = currentPage >= pages;
+        prev.onclick = () => controls.setPage(currentPage - 1);
+        next.onclick = () => controls.setPage(currentPage + 1);
+      },
+      failure(error) {
+        state.set("error", error.message, () => load(filters, page));
+        resultCount.textContent = "Katalog historis belum tersedia.";
+        renderEvents([], filters.scope, { emptyText: "Katalog memerlukan layanan data historis." });
+      },
+    });
+  }
+
+  const controls = bindFilters(select("[data-filters]"), load);
+
+  exportButton.addEventListener("click", () => {
+    const filters = activeFilters;
+    exportNotice.hidden = false;
+    exportState.set("loading");
+    exportButton.disabled = true;
+    exportRequest.run((signal) => fetchData("export", filters, signal), {
+      success(blob) {
+        downloadFile(blob, `gempa-${isDemo() ? "SIMULASI-" : ""}${filters.scope}-${filters.from}-${filters.to}.csv`);
+        exportState.set("ready", "Unduhan CSV sesuai filter siap.");
+      },
+      failure(error) { exportState.set("error", error.message, () => exportButton.click()); },
+      finally() { exportButton.disabled = false; },
+    });
+  });
+</script>

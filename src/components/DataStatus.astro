@@ -1,0 +1,7 @@
+---
+const { name = "main", loading = "Memuat data…", initiallyHidden = false } = Astro.props;
+---
+<div class="data-status" data-status={name} data-state="loading" hidden={initiallyHidden}>
+  <div class="status-copy" role="status"><span class="status-signal" aria-hidden="true"></span><span data-message>{loading}</span></div>
+  <button class="button button-muted button-small" type="button" data-retry hidden>Coba lagi</button>
+</div>

@@ -1,0 +1,9 @@
+---
+const { map = false } = Astro.props;
+---
+<div class="table-scroll" tabindex="0" role="region" aria-label="Tabel kejadian gempa">
+  <table class="data-table">
+    <thead><tr><th scope="col">Wilayah</th><th scope="col">Waktu</th><th scope="col">Magnitudo</th><th scope="col">Kedalaman</th><th scope="col">Sumber</th>{map && <th scope="col">Peta</th>}</tr></thead>
+    <tbody data-event-rows><tr><td colspan={map ? 6 : 5} class="table-empty">Memuat kejadian…</td></tr></tbody>
+  </table>
+</div>

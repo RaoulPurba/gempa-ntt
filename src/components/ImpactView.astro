@@ -1,0 +1,110 @@
+---
+import Filters from "./Filters.astro";
+import DataStatus from "./DataStatus.astro";
+import Icon from "./Icon.astro";
+const { reporting = false } = Astro.props;
+---
+{reporting && (
+  <section class="glass content-card reporting-call">
+    <div class="eyebrow"><Icon name="shield" size={16} /> Kanal resmi</div>
+    <h2>Sampaikan laporan ke BPBD</h2>
+    <p>Gunakan kanal resmi BPBD Provinsi NTT untuk menyampaikan informasi kejadian dan kebutuhan di lapangan.</p>
+    <a class="button button-primary" href="https://bpbd.nttprov.go.id/">Buka kanal BPBD NTT <Icon name="external" size={17} /></a>
+  </section>
+)}
+<Filters kind="impact" />
+<DataStatus loading="Memuat rekap wilayah NTT…" />
+<section class="glass content-card empty-panel" data-report-status hidden>
+  <h2 data-report-title>Belum ada laporan</h2>
+  <p data-report-note></p>
+</section>
+{!reporting && (
+  <section class="surface list-panel" data-impact-results hidden>
+    <header class="panel-head"><div class="panel-title"><div><h2>Prioritas per wilayah</h2><p>Data penduduk memberi konteks wilayah.</p></div></div></header>
+    <div class="table-scroll" role="region" aria-label="Tabel prioritas wilayah" tabindex="0">
+      <table class="data-table"><thead><tr><th scope="col">Kabupaten/kota</th><th scope="col">Kejadian gempa</th><th scope="col">Penduduk</th><th scope="col">Skor prioritas</th></tr></thead><tbody data-priorities></tbody></table>
+    </div>
+  </section>
+)}
+<div class="two-col" data-report-tables hidden>
+  <section class="surface list-panel">
+    <header class="panel-head"><div class="panel-title"><div><h2>Akses fasilitas</h2><p>Kondisi akses berdasarkan laporan</p></div></div></header>
+    <div class="table-scroll" role="region" aria-label="Tabel akses fasilitas" tabindex="0">
+      <table class="data-table"><thead><tr><th scope="col">Wilayah</th><th scope="col">Fasilitas</th><th scope="col">Putus</th><th scope="col">Terbatas</th><th scope="col">Lancar</th></tr></thead><tbody data-facilities></tbody></table>
+    </div>
+  </section>
+  <section class="surface list-panel">
+    <header class="panel-head"><div class="panel-title"><div><h2>Kebutuhan bantuan</h2><p>Rekap kebutuhan dan jiwa berdasarkan laporan</p></div></div></header>
+    <div class="table-scroll" role="region" aria-label="Tabel kebutuhan bantuan" tabindex="0">
+      <table class="data-table"><thead><tr><th scope="col">Wilayah</th><th scope="col">Kebutuhan</th><th scope="col">Laporan</th><th scope="col">Jiwa</th></tr></thead><tbody data-needs></tbody></table>
+    </div>
+  </section>
+</div>
+<script>
+  import { fetchData, latestRequest } from "../lib/api.js";
+  import { fmtNumber, isDemo } from "../lib/gempa.js";
+  import { bindFilters, select, status, tableRows } from "../lib/ui.js";
+
+  const form = select("[data-filters]");
+  const state = status();
+  const request = latestRequest();
+  const card = select("[data-report-status]");
+  const impactResults = select("[data-impact-results]");
+  const reportTables = select("[data-report-tables]");
+  const isSimulation = isDemo();
+
+  function populateRegions(regions, regionId) {
+    const selectRegion = form.elements.regionId;
+    selectRegion.replaceChildren(new Option("Seluruh NTT", ""), ...regions.map(({ id, name }) => new Option(name, id)));
+    if (regionId && !regions.some(({ id }) => id === regionId)) {
+      selectRegion.add(new Option("Wilayah tidak ditemukan", regionId));
+    }
+    selectRegion.value = regionId ?? "";
+  }
+
+  function render(result) {
+    const { reports, priorities, facilities, needs } = result;
+    const canShow = reports.status === (isSimulation ? "simulation" : "verified") && reports.count > 0;
+    const confirmedEmpty = reports.count === 0 &&
+      ["none", isSimulation ? "simulation" : "verified"].includes(reports.status);
+    const unavailable = "Status laporan belum tersedia";
+    const heading = canShow ? `${fmtNumber(reports.count)} laporan ${isSimulation ? "simulasi" : "terverifikasi"}`
+      : confirmedEmpty ? "Belum ada laporan" : unavailable;
+    select("[data-report-title]").textContent = heading;
+    select("[data-report-note]").textContent = canShow
+      ? "Laporan pada wilayah dan periode yang dipilih."
+      : confirmedEmpty ? "Tidak ada laporan pada wilayah dan periode yang dipilih."
+        : "Angka dampak tersedia setelah status laporan dikonfirmasi oleh sumber data.";
+    card.hidden = false;
+    if (impactResults) {
+      impactResults.hidden = false;
+      tableRows(select("[data-priorities]"), priorities.map((row) => [
+        row.region, fmtNumber(row.eventCount), fmtNumber(row.population),
+        canShow ? fmtNumber(row.priorityScore) : "—",
+      ]), "Belum ada rekap wilayah pada periode ini.", 4);
+    }
+    reportTables.hidden = !canShow;
+    tableRows(select("[data-facilities]"), (canShow ? facilities : []).map((row) => [
+      row.region, row.facilityType, fmtNumber(row.blocked), fmtNumber(row.limited), fmtNumber(row.accessible),
+    ]), "Belum ada data akses fasilitas untuk filter ini.", 5);
+    tableRows(select("[data-needs]"), (canShow ? needs : []).map((row) => [
+      row.region, row.need, fmtNumber(row.reportCount), fmtNumber(row.peopleAffected),
+    ]), "Belum ada rekap kebutuhan untuk filter ini.", 4);
+  }
+
+  function load(options) {
+    state.set("loading");
+    card.hidden = true;
+    if (impactResults) impactResults.hidden = true;
+    reportTables.hidden = true;
+    return request.run((signal) => fetchData("impact", options, signal), {
+      success(result) {
+        state.data(result.meta, "ntt");
+        populateRegions(result.regions, options.regionId);
+        render(result);
+      },
+      failure(error) { state.set("error", error.message + " Rekap wilayah memerlukan API utama.", () => load(options)); },
+    });
+  }
+  bindFilters(form, load, { impact: true });
+</script>
