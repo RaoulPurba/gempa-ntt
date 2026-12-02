@@ -59,17 +59,17 @@ Untuk Lab SKJ, pertahankan `/pabd-kel2/` saat reverse proxy meneruskan request. 
 
 ## Deploy di server
 
-`docker-compose.server.yml` menjalankan seluruh sistem di satu server: pipeline Delta Lake, API, dan portal. Pengguna hanya mengakses portal. API berada di jaringan internal Docker.
+`docker-compose.server.yml` menjalankan seluruh sistem di satu server: pipeline Delta Lake, API, dan portal. Pengguna hanya mengakses portal. API berada di jaringan internal Docker. Panduan langkah demi langkah dari persiapan repo sampai pemecahan masalah ada di [DEPLOY.md](DEPLOY.md).
 
 ```text
-Browser → Nginx server (opsional) → web: Nginx + portal :8080 → api: FastAPI :8000 → volume Delta Lake
+Browser → Nginx server (opsional) → web: Nginx + portal :8081 → api: FastAPI :8000 → volume Delta Lake
                                                                   ↑
-                                     pipeline: Spark, dijalankan saat memperbarui data
+                                     pipeline: Spark, otomatis saat tabel belum ada
 ```
 
 | Service | Isi | Kapan berjalan |
 | --- | --- | --- |
-| `pipeline` | Spark + Delta Lake dari repo `PABD-databrick-kel2` | Hanya saat membangun ulang tabel, lalu berhenti |
+| `pipeline` | Spark + Delta Lake dari repo `PABD-databrick-kel2` | Otomatis saat build pertama, lalu berhenti |
 | `api` | FastAPI serving dengan endpoint `/api/v1` | Terus-menerus |
 | `web` | Portal Gempa NTT (Astro statis + Nginx) | Terus-menerus |
 
@@ -82,6 +82,8 @@ Browser → Nginx server (opsional) → web: Nginx + portal :8080 → api: FastA
 
 ### Langkah deploy
 
+Di server, cukup isi `.env` lalu jalankan build. Pipeline Delta Lake berjalan otomatis saat tabel belum ada, dan dilewati pada build berikutnya.
+
 1. Letakkan kedua repo berdampingan dalam satu folder.
 
    ```sh
@@ -89,54 +91,41 @@ Browser → Nginx server (opsional) → web: Nginx + portal :8080 → api: FastA
    git clone https://github.com/Sintasitinuriah/PABD-databrick-kel2.git
    ```
 
-   Repo `PABD-databrick-kel2` harus sudah memuat adapter `/api/v1`, yaitu `serving/app/public_api.py`. Jika lokasinya berbeda, isi `PABD_DIR` pada `.env` dengan path repo tersebut.
+   Repo `PABD-databrick-kel2` harus sudah memuat adapter `/api/v1`, yaitu `serving/app/public_api.py`. Jika lokasinya berbeda, isi `PABD_DIR` pada `.env`.
 
-2. Buat `.env` di folder `Gempa-NTT`. Contoh untuk server Lab SKJ di balik Nginx:
+2. Salin contoh `.env`: `cp deploy/server.env.example .env` (Linux) atau `copy deploy\server.env.example .env` (Windows). Isi bawaannya membuka portal di port 8081 untuk seluruh jaringan. Untuk server di balik Nginx dengan subpath, isi `SITE_PREFIX=/pabd-kel2` dan `WEB_BIND=127.0.0.1`. `API_UPSTREAM` tidak perlu diisi.
 
-   ```dotenv
-   SITE_PREFIX=/pabd-kel2
-   WEB_BIND=127.0.0.1
-   WEB_PORT=8080
-   ```
-
-   Kosongkan `SITE_PREFIX` jika portal dibuka langsung di root, misalnya `http://<ip-server>:8080/`. Untuk akses langsung dari komputer lain tanpa Nginx, gunakan `WEB_BIND=0.0.0.0` lalu buka port tersebut di firewall. `API_UPSTREAM` tidak perlu diisi karena compose ini sudah mengarahkannya ke service `api`.
-
-3. Bangun tabel Delta. Jika `data/usgs_indonesia.csv` belum ada, data diunduh lebih dahulu. Proses pertama memakan beberapa menit karena mengunduh image Spark, library Delta, dan katalog USGS 2000–2026.
+3. Build dan jalankan.
 
    ```sh
-   docker compose -f docker-compose.server.yml --profile pipeline run --rm pipeline
-   ```
-
-   Proses berhasil jika log diakhiri `GERBANG M3: LULUS`.
-
-4. Jalankan API dan portal.
-
-   ```sh
+   # Linux
    docker compose -f docker-compose.server.yml up -d --build
-   docker compose -f docker-compose.server.yml ps
    ```
 
-   Tunggu hingga `api` dan `web` berstatus `healthy`. Buka `http://localhost:8080/pabd-kel2/`, atau `http://localhost:8080/` bila `SITE_PREFIX` kosong. Keterangan sumber data di halaman Data harus menyebut Delta Lake.
+   ```cmd
+   :: Windows, termasuk lewat SSH
+   deploy\deploy-server.cmd
+   ```
 
-5. Opsional: sambungkan Nginx server. Salin blok dari [deploy/nginx-host.conf.example](deploy/nginx-host.conf.example) ke konfigurasi Nginx server, lalu jalankan `sudo nginx -t && sudo systemctl reload nginx`. Blok ini menggantikan contoh lama di `PABD-databrick-kel2/serving/nginx.pabd-kel2.conf` karena keduanya memakai subpath `/pabd-kel2/`.
+   Skrip Windows juga mengatur Docker agar tidak memakai Windows Credential Manager. Tanpa itu, Docker yang dijalankan lewat SSH gagal dengan pesan `A specified logon session does not exist`. Build pertama bisa memakan 10–20 menit.
+
+4. Tunggu hingga `api` dan `web` berstatus `healthy` di `docker compose -f docker-compose.server.yml ps`, lalu buka `http://<ip-server>:8081/`. Keterangan sumber data di halaman Data harus menyebut Delta Lake.
+
+5. Opsional: sambungkan Nginx server dengan blok dari [deploy/nginx-host.conf.example](deploy/nginx-host.conf.example). Blok ini menggantikan contoh lama di `PABD-databrick-kel2/serving/nginx.pabd-kel2.conf` karena keduanya memakai subpath `/pabd-kel2/`.
 
 ### Memperbarui data
 
-Jalankan ulang pipeline. API membaca versi tabel terbaru secara otomatis tanpa restart.
+API membaca versi tabel terbaru secara otomatis tanpa restart.
 
 ```sh
 # Bangun ulang tabel dari berkas data yang ada
-docker compose -f docker-compose.server.yml --profile pipeline run --rm pipeline
+docker compose -f docker-compose.server.yml run --rm -e REBUILD_TABLES=1 pipeline
 
 # Unduh ulang feed BMKG dan katalog USGS, lalu bangun ulang tabel
-docker compose -f docker-compose.server.yml --profile pipeline run --rm -e REFRESH_DATA=1 pipeline
+docker compose -f docker-compose.server.yml run --rm -e REFRESH_DATA=1 pipeline
 ```
 
-Untuk pembaruan harian di server Linux, tambahkan baris berikut ke `crontab -e`. Sesuaikan path folder.
-
-```cron
-0 2 * * * cd /path/ke/Gempa-NTT && docker compose -f docker-compose.server.yml --profile pipeline run --rm -e REFRESH_DATA=1 pipeline >> pipeline.log 2>&1
-```
+Contoh jadwal harian dengan `cron` dan cara menjalankan perintah ini lewat SSH di Windows ada di [DEPLOY.md](DEPLOY.md).
 
 Pipeline juga menulis ulang berkas `bukti/M3_*` dan `data/MANIFEST.json` di repo PABD. Jalankan `git checkout -- bukti/ data/MANIFEST.json` di repo tersebut jika bukti praktikum versi lama ingin dipertahankan.
 

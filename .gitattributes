@@ -1,0 +1,3 @@
+# Skrip Windows harus memakai CRLF agar label goto di cmd berjalan benar.
+*.cmd text eol=crlf
+*.bat text eol=crlf

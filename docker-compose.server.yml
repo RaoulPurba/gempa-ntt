@@ -4,25 +4,29 @@
 #   <folder>/Gempa-NTT              <- file ini
 #   <folder>/PABD-databrick-kel2    <- pipeline Medallion + serving FastAPI (/api/v1)
 #
-# Bangun tabel Delta (sekali, lalu setiap ingin memperbarui data):
-#   docker compose -f docker-compose.server.yml --profile pipeline run --rm pipeline
-# Jalankan API dan website:
+# Cukup isi .env (contoh: deploy/server.env.example), lalu:
 #   docker compose -f docker-compose.server.yml up -d --build
+# Di server Windows, terutama lewat SSH, pakai skrip: deploy\deploy-server.cmd
 #
-# Lihat bagian "Deploy di server" pada README.md untuk langkah lengkap.
+# Pipeline berjalan otomatis saat tabel Delta belum ada, lalu dilewati pada `up` berikutnya.
+# Bangun ulang tabel:            docker compose -f docker-compose.server.yml run --rm -e REBUILD_TABLES=1 pipeline
+# Unduh ulang data + bangun ulang: docker compose -f docker-compose.server.yml run --rm -e REFRESH_DATA=1 pipeline
 name: gempa-ntt-server
 
 services:
-  # Spark + Delta Lake. Hanya dijalankan saat membangun ulang tabel, lalu container berhenti.
+  # Spark + Delta Lake. Berjalan sekali lalu berhenti; dilewati bila tabel Gold sudah ada.
   pipeline:
     image: deltaio/delta-docker:4.4.0
-    profiles: ["pipeline"]
     user: root
     working_dir: /workspace
     entrypoint: ["/bin/bash", "-lc"]
     command:
       - |
         set -e
+        if [ -d /delta/gold/prioritas_area/_delta_log ] && [ "$${REFRESH_DATA}" != "1" ] && [ "$${REBUILD_TABLES}" != "1" ]; then
+          echo "Tabel Delta sudah ada; pipeline dilewati (pakai REBUILD_TABLES=1 untuk membangun ulang)."
+          exit 0
+        fi
         if [ "$${REFRESH_DATA}" = "1" ] || [ ! -f data/usgs_indonesia.csv ]; then
           echo "=== Mengunduh data BMKG/USGS dan membuat data sintetis ==="
           /usr/bin/python3.10 scripts/siapkan_data.py || echo "Sebagian unduhan gagal; pipeline memakai data yang tersedia."
@@ -34,6 +38,7 @@ services:
       PYSPARK_PYTHON: /usr/bin/python3.10
       PYSPARK_DRIVER_PYTHON: /usr/bin/python3.10
       REFRESH_DATA: ${REFRESH_DATA:-0}
+      REBUILD_TABLES: ${REBUILD_TABLES:-0}
     volumes:
       - ${PABD_DIR:-../PABD-databrick-kel2}:/workspace
       # Maven Central dulu, mirror Aliyun sebagai cadangan (menimpa versi lama di repo PABD).
@@ -43,6 +48,7 @@ services:
       - ivy_cache:/tmp/ivy
     mem_limit: 4g
     shm_size: 1g
+    restart: "no"
 
   # FastAPI serving dari repo PABD. Hanya bisa diakses di jaringan internal Docker.
   api:
@@ -60,6 +66,9 @@ services:
       - ${PABD_DIR:-../PABD-databrick-kel2}/bukti:/app/bukti:ro
       - ${PABD_DIR:-../PABD-databrick-kel2}/data:/app/data:ro
       - api_logs:/app/logs
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
     expose:
       - "8000"
     mem_limit: 768m
