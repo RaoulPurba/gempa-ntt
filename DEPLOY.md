@@ -138,6 +138,16 @@ Keduanya harus menampilkan baris `HTTP/...`. Jika perintah pertama gagal, jaring
 
 Kedua repo **harus bersebelahan** dalam satu folder.
 
+Di server Windows, letakkan folder di luar folder profil pengguna, misalnya `C:\gempa`, lalu beri akses ke grup Users. Docker Desktop sering dijalankan oleh akun lain (misalnya akun admin lab), dan akun itu tidak bisa membuka isi `C:\Users\<nama-akun>\`.
+
+```cmd
+mkdir C:\gempa
+icacls C:\gempa /grant *S-1-5-32-545:(OI)(CI)M /T
+cd C:\gempa
+```
+
+`*S-1-5-32-545` adalah grup Users bawaan Windows, dan perintah ini juga berlaku di Windows berbahasa Indonesia. Setelah itu jalankan `git clone` seperti di bawah dari folder `C:\gempa`.
+
 ```sh
 mkdir -p ~/gempa && cd ~/gempa
 git clone https://github.com/USERNAME/gempa-ntt.git Gempa-NTT
@@ -359,6 +369,7 @@ docker compose -f docker-compose.server.yml up -d                  # nyalakan la
 | Gejala | Penyebab | Solusi |
 | --- | --- | --- |
 | `error getting credentials ... A specified logon session does not exist` | Docker di Windows mencoba memakai Credential Manager dari sesi SSH | Jalankan lewat `deploy\deploy-server.cmd`, atau `call deploy\docker-ssh-env.cmd` lalu pakai `%COMPOSE%` (Tahap 8). |
+| `CreateFile C:\Users\... Access is denied` atau `mkdir /run/desktop/mnt/host/c/Users/...: permission denied` | Docker Desktop dijalankan akun Windows lain yang tidak bisa membuka folder profilmu | Pindahkan folder ke `C:\gempa` dan beri akses ke grup Users (Tahap 3), lalu jalankan skrip dari `C:\gempa\Gempa-NTT`. |
 | `unknown shorthand flag: 'f' in -f` | Docker tidak menemukan plugin `compose` | Pakai versi terbaru `deploy\deploy-server.cmd` (lakukan `git pull`). Skrip ini menyambungkan plugin compose secara otomatis. |
 | Pipeline gagal dengan `UNRESOLVED DEPENDENCIES` atau `JAVA_GATEWAY_EXITED` | Library Delta gagal diunduh | Cek akses ke `repo1.maven.org` (Tahap 2). Hapus cache yang rusak dengan `docker compose -f docker-compose.server.yml rm -f pipeline` lalu `docker volume rm gempa-ntt-server_ivy_cache`, kemudian ulangi Tahap 5. |
 | Pipeline gagal mengunduh data USGS/BMKG | Server tidak bisa mengakses situs sumber | Salin folder `data/` dari laptop ke `~/gempa/PABD-databrick-kel2/data/`, lalu jalankan `docker compose -f docker-compose.server.yml run --rm -e REBUILD_TABLES=1 pipeline`. |

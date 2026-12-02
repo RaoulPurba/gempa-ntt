@@ -60,7 +60,8 @@ services:
       BUKTI_DIR: /app/bukti
       DATA_DIR: /app/data
       LOG_DB_PATH: /app/logs/monitoring.db
-      CACHE_TTL_SECONDS: "15"
+      # Snapshot dashboard lama membaca seluruh tabel Delta; jangan dimuat ulang tiap 15 detik.
+      CACHE_TTL_SECONDS: "300"
     volumes:
       - delta_data:/delta:ro
       - ${PABD_DIR:-../PABD-databrick-kel2}/bukti:/app/bukti:ro
@@ -71,7 +72,15 @@ services:
         condition: service_completed_successfully
     expose:
       - "8000"
-    mem_limit: 768m
+    # Health check bawaan image memanggil /api/health, yang membangun snapshot dari seluruh
+    # tabel Delta dan bisa melewati batas 3 detik. Cukup pastikan server merespons.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/css/styles.css', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 5
+    mem_limit: 2g
     restart: unless-stopped
 
   # Portal Gempa NTT (build statis Astro + Nginx). Meneruskan /api/v1 ke service api.
