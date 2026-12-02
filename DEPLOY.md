@@ -306,11 +306,15 @@ docker compose -f docker-compose.server.yml run --rm -e REBUILD_TABLES=1 pipelin
 docker compose -f docker-compose.server.yml run --rm -e REFRESH_DATA=1 pipeline
 ```
 
-API otomatis membaca versi tabel terbaru tanpa restart. Di server Windows lewat SSH, jalankan dulu dua baris berikut di jendela yang sama supaya Docker tidak memakai Credential Manager:
+API otomatis membaca versi tabel terbaru tanpa restart.
+
+Di server Windows lewat SSH, siapkan Docker dulu di jendela yang sama, lalu pakai variabel `%COMPOSE%` sebagai pengganti `docker compose -f docker-compose.server.yml`:
 
 ```cmd
-set "DOCKER_CONFIG=%USERPROFILE%\.docker-gempa"
-set "PATH=%CD%\deploy\bin;%PATH%"
+cd "C:\path\ke\gempa\Gempa-NTT"
+call deploy\docker-ssh-env.cmd
+%COMPOSE% run --rm -e REBUILD_TABLES=1 pipeline
+%COMPOSE% ps
 ```
 
 Untuk pembaruan otomatis setiap hari pukul 02.00, jalankan `crontab -e` lalu tambahkan:
@@ -354,7 +358,8 @@ docker compose -f docker-compose.server.yml up -d                  # nyalakan la
 
 | Gejala | Penyebab | Solusi |
 | --- | --- | --- |
-| `error getting credentials ... A specified logon session does not exist` | Docker di Windows mencoba memakai Credential Manager dari sesi SSH | Jalankan lewat `deploy\deploy-server.cmd`, atau jalankan dua baris `set` di Tahap 8 sebelum perintah `docker`. |
+| `error getting credentials ... A specified logon session does not exist` | Docker di Windows mencoba memakai Credential Manager dari sesi SSH | Jalankan lewat `deploy\deploy-server.cmd`, atau `call deploy\docker-ssh-env.cmd` lalu pakai `%COMPOSE%` (Tahap 8). |
+| `unknown shorthand flag: 'f' in -f` | Docker tidak menemukan plugin `compose` | Pakai versi terbaru `deploy\deploy-server.cmd` (lakukan `git pull`). Skrip ini menyambungkan plugin compose secara otomatis. |
 | Pipeline gagal dengan `UNRESOLVED DEPENDENCIES` atau `JAVA_GATEWAY_EXITED` | Library Delta gagal diunduh | Cek akses ke `repo1.maven.org` (Tahap 2). Hapus cache yang rusak dengan `docker compose -f docker-compose.server.yml rm -f pipeline` lalu `docker volume rm gempa-ntt-server_ivy_cache`, kemudian ulangi Tahap 5. |
 | Pipeline gagal mengunduh data USGS/BMKG | Server tidak bisa mengakses situs sumber | Salin folder `data/` dari laptop ke `~/gempa/PABD-databrick-kel2/data/`, lalu jalankan `docker compose -f docker-compose.server.yml run --rm -e REBUILD_TABLES=1 pipeline`. |
 | `api` atau `web` tidak pernah menyala | Pipeline gagal, atau `api` belum `healthy` | Lihat `docker compose -f docker-compose.server.yml logs pipeline api`. Pastikan `public_api.py` ada (Tahap 3). |

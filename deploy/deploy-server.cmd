@@ -7,7 +7,6 @@ rem  folder Gempa-NTT, dan .env sudah diisi (dibuat otomatis bila belum ada).
 rem ==========================================================================
 setlocal EnableExtensions
 cd /d "%~dp0.."
-set "COMPOSE=docker compose -f docker-compose.server.yml"
 
 rem --- 1. .env ---------------------------------------------------------------
 if not exist ".env" (
@@ -29,11 +28,9 @@ if errorlevel 1 if not exist "..\PABD-databrick-kel2\serving\app\public_api.py" 
   exit /b 1
 )
 
-rem --- 3. Docker tanpa Windows Credential Manager ---------------------------
-set "DOCKER_CONFIG=%USERPROFILE%\.docker-gempa"
-if not exist "%DOCKER_CONFIG%" mkdir "%DOCKER_CONFIG%"
->"%DOCKER_CONFIG%\config.json" echo {"credsStore":"none"}
-set "PATH=%~dp0bin;%PATH%"
+rem --- 3. Docker untuk sesi SSH (tanpa Windows Credential Manager) ------------
+call "%~dp0docker-ssh-env.cmd"
+if errorlevel 1 exit /b 1
 
 docker version >nul 2>&1
 if errorlevel 1 (
